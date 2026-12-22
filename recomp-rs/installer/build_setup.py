@@ -397,6 +397,14 @@ def stage_files(stage, version, release_src, burst_tgz=None):
             stage_burst_package(app_dir, burst_tgz)
         shutil.copy2(gui_exe, os.path.join(stage, 'RETUBED.exe'))
         shutil.copy2(recomp_exe, os.path.join(app_dir, 'retubed-recomp.exe'))
+        rel_json_path = os.path.join(app_dir, 'release.json')
+        if os.path.isfile(rel_json_path):
+            with open(rel_json_path, encoding='utf-8') as f:
+                rel = json.load(f)
+            rel['version'] = version
+            with open(rel_json_path, 'w', encoding='utf-8', newline='\n') as f:
+                json.dump(rel, f, indent=2)
+                f.write('\n')
         print('Refreshing release manifest in staged all-in-one bundle...', flush=True)
         subprocess.run([recomp_exe, 'refresh-release', '--install', app_dir], check=True)
         verify_staged_release(app_dir)
