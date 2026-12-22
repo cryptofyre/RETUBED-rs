@@ -1,126 +1,136 @@
 # RETUBED-rs
 
-**RETUBED-rs** is a PC-first fork of [TimBuckrue/RETUBED](https://github.com/TimBuckrue/RETUBED) — a native PC VR recompilation of the Meta Quest game *Hot Dogs, Horseshoes & Hand Grenades 2* — featuring a native Rust recompiler & launcher (`recomp-rs`), standalone Unity Burst AOT compilation (x64 SSE2 + AVX2), enhanced PC physics/haptics/graphics/loading options, and the full upstream **RETUBED 0.2.20** base. It is built on your PC from your own copy of the game, and plays in any OpenXR headset at your PC's resolution and frame rate.
+**RETUBED-rs** is a PC-first, native Rust fork of [TimBuckrue/RETUBED](https://github.com/TimBuckrue/RETUBED) — a native PC VR recompilation of the Meta Quest game *Hot Dogs, Horseshoes & Hand Grenades 2* (`v200599` / "Update 2 - Patch 3"). It is built locally on your PC from your own copy of the game and runs directly on **Vulkan + OpenXR** with **native Unity Burst AOT** compilation.
 
-<!-- gameplay: clips for the web page (left out of the copy inside the zip) -->
 <p align="center">
   <img src="docs/media/retubed-facility.webp" alt="Gameplay from a Facility run" width="720">
 </p>
-<!-- /gameplay -->
 
-**Status: pre-release 0.2.20.** Tested on Nvidia with my Meta Quest 3 over Virtual Desktop and Steam Link. Other headsets and streaming options remain untested by me.
+## What's Different from Upstream RETUBED
 
-## Download
+RETUBED-rs stays synced with the **upstream `0.2.20` base** (including `RecompVisibilityMesh`, `RecompWine`, mod browser, and tracking/log fixes) while replacing the Python converter and WinForms launcher with a faster native Rust stack and PC-focused runtime upgrades:
 
-<!-- release-links: the current release's downloads (left out of the copy inside the zip) -->
+| Area | Upstream RETUBED (`0.2.20`) | RETUBED-rs |
+|---|---|---|
+| **Recompiler pipeline** | Python orchestrator + Python patch scripts | **11-crate native Rust workspace** (`retubed-recomp`) with parallel Roslyn compilation, native ASTC→BC7/RGBAHalf transcoding, native `mipgroups`, and **`318 / 318` native Rust patches** |
+| **Desktop launcher** | C# WinForms (`RETUBED.exe`) | **Native Rust `egui` / `eframe` launcher** (`RETUBED.exe`) with in-launcher Graphics, Physics, Haptics & Loading controls, drag-and-drop mod/file handling, and Safe Graphics + Boot Guard auto-recovery |
+| **Burst AOT compilation** | Disabled on Mono (runs game `[BurstCompile]` jobs on Mono JIT) | **Standalone Unity Burst AOT (`#586`)** using a slim Windows-x64 `com.unity.burst` 1.8.27 LLVM-19 toolchain (`62 MB` uncompressed, no Unity Editor or MSVC) — compiles **906 SSE2 + AVX2 entry points** (`FootlongAI`, `Footlong.Ballistics`, `PROcclusionWorld`, DOTS/URP) into `lib_burst_generated.dll` |
+| **Physics & prop carrying** | Quest default physics only | Scoped PhysX solver boost (`Quest / High / Ultra`) + **prop carrying** on moving weapons (`#581`) without destabilizing knives or hinged shotguns, optional **Physics Rate Cap** (`#580`), and **Source 2–style held-vs-held contact compliance & magwell funneling** (`#584`) |
+| **Weapon VFX & lighting** | Quest muzzle flash / effects | Pooled world-space shell smoke trails with pool-teleport suppression + 6-light Forward+ raycast **bounce muzzle lighting** (`#582`) |
+| **Loading & multithreading** | Default Unity loading priorities | **`RecompLoadBooster` (`#585`)** — dynamic `High` async upload/loading priority during transitions, pre-fade GC behind loading screens, `GridLevelGenerator` stage timing logs, and configurable `JobsUtility.JobWorkerCount` |
+| **Spectator & focus behavior** | Native-res spectator; pauses when window loses focus | Resolution-selectable spectator camera to avoid 4K/8K GPU overhead; **out-of-focus pausing disabled by default** (`#583`, opt back in with `-pcvr-focus-pause`) |
+| **Controllers & haptics** | Standard OpenXR profiles | Tuned **Valve Steam Frame (`Roy`)** controller profile, ConfiguR **Haptics** & **Graphics** menus, master haptic gain/mode controls, plus upstream `0.2.20` Wine/Proton PSVR2 Sense fallback (`#579`) |
+| **Repository layout** | Large `recomp/`, `_analysis/`, `tests/`, torrents, WinForms launcher | Clean root Cargo workspace (`crates/`, `installer/`, trimmed `runtime/`, `port/`, `docs/`) — legacy `recomp/` installs remain supported automatically via fallback |
+
+> Your game files stay on your machine. This repository and its releases contain tools and patches only — no game assets, keys, executables, or saves.
+
+## Download & Install
+
 Releases are published on [cryptofyre/RETUBED-rs/releases](https://github.com/cryptofyre/RETUBED-rs/releases).
-To build a Windows installer from source:
 
-```
-python recomp-rs/installer/build_setup.py --fetch-release
-```
-<!-- /release-links -->
+1. **Run `RETUBED-Setup-v0.2.20-Windows-x64.exe`** (or extract to a short path such as `C:\RETUBED`).
+2. **Launch `RETUBED.exe`** and pick **From my Quest** or **Coming from Venture?**.
+3. **Wait for the build** (faster than upstream thanks to the native Rust pipeline; includes automatic Burst AOT compilation).
+4. **Play** through Quest Link / Air Link, Virtual Desktop, or SteamVR.
 
-## Quick start
+Full setup instructions: [Installing](docs/INSTALL.md) · [Troubleshooting](docs/TROUBLESHOOTING.md).
 
-You need your own copy of the game, on your Quest or in the Venture emulator on your PC.
+## Requirements
 
-1. **Download** the zip and extract it to a short folder such as `C:\RETUBED`.
-2. **Double-click `RETUBED.exe`.** Press **From my Quest** or **Coming from Venture?**.
-3. **Wait for the build.** It takes 10 to 30 minutes depending on your hardware.
-4. **Play.** Start your PC VR app (Quest Link, Virtual Desktop, or SteamVR), then press **Play**.
-
-Full steps for Quest and Venture: [Installing](docs/INSTALL.md). Something not working? See [Troubleshooting](docs/TROUBLESHOOTING.md).
-
-Your game files stay on your machine. This project and its downloads contain the tools, not the game.
-
-## What you need
-
-- H3VR2, installed and up to date, **version 20261215C (build v200599)**, "Update 2 - Patch 3". The game's own menu shows this version as 20261210B for some reason.
-- Windows 10 or 11 (64-bit) with a PC VR setup: Quest Link / Air Link, Virtual Desktop, or SteamVR. Linux is untested as of right now, but there are reports of it working through Proton.
-- A graphics card that runs PC VR, 16 GB of RAM, and about 15 GB of free disk. **Please update your graphics drivers if you are experiencing crashes.**
+- *Hot Dogs, Horseshoes & Hand Grenades 2* **build `v200599` (20261215C)**, "Update 2 - Patch 3" (in-game menu displays `20261210B`).
+- Windows 10 or 11 (64-bit) with an OpenXR PC VR runtime (Quest Link / Air Link, Virtual Desktop, or SteamVR).
+- VR-capable GPU, 16 GB RAM, and ~15 GB free disk space.
 
 More detail: [Requirements](docs/REQUIREMENTS.md).
 
-## What you get
+## Repository Layout
 
-<!-- gameplay: clips for the web page (left out of the copy inside the zip) -->
-<p align="center">
-  <img src="docs/media/retubed-range.webp" alt="Shooting at the range: an AK, an M4 with a holo sight, a pistol, and a pile of shotgun shells" width="49%">
-  <img src="docs/media/retubed-dynamic.webp" alt="A shooting course: paper targets around corners, finished with the END button" width="49%">
-</p>
-<!-- /gameplay -->
+```text
+RETUBED-rs/
+├── Cargo.toml / Cargo.lock    # Root Rust workspace (11 crates)
+├── crates/
+│   ├── retubed-core           # Hashing, manifest, procmon, CodeGen, progress/cancel
+│   ├── retubed-formats        # ECMA-335, UnityFS, TypeTree v22, ELF64/IL2CPP, .hdog, SMOL-V
+│   ├── retubed-derive         # Derived game-data table generator
+│   ├── retubed-sanitize       # Parallel C# lexer/sanitizer
+│   ├── retubed-patch          # In-memory VFS, Roslyn compile gate, 318/318 native patches
+│   ├── retubed-compile        # Parallel Roslyn, ILPP (Entities/Collections/Burst), QuietStubs, Burst AOT
+│   ├── retubed-content        # Native ASTC→BC7/RGBAHalf transcoder, shader clamp, HDOG packer, mipgroups
+│   ├── retubed-assemble       # Player assembly, RIOL/ScriptingAssemblies, Burst DLL placement, game settings
+│   ├── retubed-pipeline       # Shared 12-stage orchestrator, preflight checks, setup.lock
+│   ├── retubed-cli            # `retubed-recomp` CLI
+│   └── retubed-gui            # Native `egui`/`eframe` desktop launcher (`RETUBED.exe`)
+├── installer/                 # Inno Setup 6 builder (`build_setup.py`, `retubed.iss`, `retubed.ico`)
+├── runtime/                   # Minimal runtime support files (data JSONs, Python launcher/mod/headset helpers, ILPP stubs)
+├── port/                      # Patch reference scripts, Unity runtime kit (`PortTest.Game`), `REPAIRS.md`
+├── docs/                      # Guides & architecture documentation
+└── LICENSES/                  # Third-party license texts
+```
 
-- **Native rendering.** The game is rendered using Vulkan and OpenXR with no emulation or translation layers.
-- **RETUBED settings.** Three new pages in the VendOS ConfiguR menu for the desktop window, a spectator camera, and graphics. Everything that touches the picture in the headset defaults to the original game's behavior. [RETUBED settings](docs/SETTINGS.md)
-- **Save manager.** Freely copy saves between your PC, your Quest, and Venture. [Saves](docs/SAVES.md)
-- **Mods.** BepInEx 5 plugins and Quest `.h3mod` mods, managed from the RETUBED launcher. [Mods](docs/MODS.md) and [Making mods](docs/MODDING.md)
-- **Controllers.** Built-in profiles for Valve Index, PSVR2, Vive wands, Windows MR / Reverb G2, Vive Cosmos and Focus 3, and Pico. [Controllers](docs/CONTROLLERS.md)
-- **PlayStation VR2 extras (experimental).** Adaptive triggers for each firearm's own break and reset points as well as HMD vibration. [PSVR2 extras](docs/CONTROLLERS.md#playstation-vr2-extras-experimental)
-- **Pre-order DLC.** If your game files include the pre-order DLC, RETUBED will automatically pull it from your Quest or Venture install.
-- **Updates.** Updates are usually 2 to 3 MB and handled automatically. Your game files, saves, and settings are unaffected. [Updating](docs/INSTALL.md#updating)
+## Building from Source
 
-Please issue a bug report if you notice any inconsistencies or weirdness with your specific setup. I will do my best to fix it as soon as possible.
+### Rust workspace (CLI + GUI)
 
-<!-- gameplay: clips for the web page (left out of the copy inside the zip) -->
-<p align="center">
-  <img src="docs/media/retubed-targets.webp" alt="Shooting paper targets at the indoor range" width="480">
-</p>
-<!-- /gameplay -->
+```powershell
+# Run all unit & integration tests across the 11 crates
+cargo test
 
-## Mods
+# Build optimized release binaries (target/release/retubed-gui.exe & retubed-recomp.exe)
+cargo build --release -p retubed-gui -p retubed-cli
+```
 
-[![Browse the mod list](https://img.shields.io/badge/RETUBED--Mods-Browse%20and%20submit%20mods-8957e5?style=for-the-badge&logo=github)](https://github.com/TimBuckrue/RETUBED-Mods)
+### Windows Setup Installer (Inno Setup 6)
 
-The **Mod browser** in RETUBED installs mods from [RETUBED-Mods](https://github.com/TimBuckrue/RETUBED-Mods) with one click. Made a mod? Submit it there.
+```powershell
+# All-in-one installer (bootstraps base empty player + slim Windows-x64 Burst 1.8.27)
+python installer/build_setup.py --fetch-release
+
+# Or reuse a local release zip/folder (and optionally omit Burst with --no-burst)
+python installer/build_setup.py --release-dir <RETUBED-v0.2.20-Windows-x64.zip> --version 0.2.20
+```
+
+### Recompiler CLI
+
+```powershell
+.\target\release\retubed-recomp.exe convert <com.rustltd.h3vr2.apk> `
+    --data <footlong.base.hdog> --work <work> --out <out> `
+    --tools <tools.json> --empty-player <RETUBED player> `
+    --burst-aot auto --patch-mode native-only `
+    --content-backend native --textures-backend native
+```
+
+Flags:
+- `--burst-aot auto|on|off` (default `auto`: auto-enables `Unity.Burst.CodeGen` ILPP in `fallback` mode and compiles `lib_burst_generated.dll` when `com.unity.burst/.Runtime/bcl.exe` is present).
+- `--patch-mode native-only|hybrid|python-worker|python-subprocess`.
+- `--content-backend native|python` and `--textures-backend native|python`.
 
 ## Guides
 
-| Page | Description |
+| Guide | Description |
 |---|---|
-| [Installing](docs/INSTALL.md) | Setup from a Quest or Venture, and updating |
-| [Requirements](docs/REQUIREMENTS.md) | What's needed to run RETUBED |
-| [RETUBED settings](docs/SETTINGS.md) | Additional settings in VendOS |
-| [Saves](docs/SAVES.md) | The save manager |
-| [Mods](docs/MODS.md) | Installing and managing mods |
-| [Making mods](docs/MODDING.md) | Writing your own mods for RETUBED |
-| [Mod list](https://github.com/TimBuckrue/RETUBED-Mods) | Every listed mod, and how to submit yours |
-| [Controllers](docs/CONTROLLERS.md) | Supported controllers and exclusive features |
-| [Troubleshooting](docs/TROUBLESHOOTING.md) | Fixes, launch options, and how to send a debug log |
-| [Changelog](docs/CHANGELOG.md) | List of changes with each version |
+| [Architecture](docs/ARCHITECTURE.md) | Rust workspace crates, pipeline stages, Burst AOT, and `runtime/` layout |
+| [Installing](docs/INSTALL.md) | Setup from Quest or Venture, and updating |
+| [Requirements](docs/REQUIREMENTS.md) | Hardware, OS, and disk requirements |
+| [RETUBED Settings](docs/SETTINGS.md) | VendOS ConfiguR & launcher Graphics, Physics, Haptics, and Performance options |
+| [Saves](docs/SAVES.md) | Save manager (PC ↔ Quest ↔ Venture) |
+| [Mods](docs/MODS.md) & [Modding](docs/MODDING.md) | BepInEx 5 plugins, Quest `.h3mod` mods, and [RETUBED-Mods](https://github.com/TimBuckrue/RETUBED-Mods) |
+| [Controllers](docs/CONTROLLERS.md) | Controller profiles (Steam Frame, Index, PSVR2, Touch, Vive, WMR, Pico) |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | Launch flags, Safe Graphics, and debug logs |
+| [Changelog](docs/CHANGELOG.md) | Version history |
 
-## Known issues
+## Known Issues
 
-- Only build v200599 of the game is supported. If your headset has an older or a newer build, update the game on the headset, or wait for a matching release.
-- Online features are off, which means leaderboards and the daily run remain nonfunctional. This is something I might revisit in the future.
-- Vibrations play at the wrong frequency (160 Hz) over Virtual Desktop, which is an issue with VD itself. The Quest version plays a gunshot at about 77 Hz, so it feels more rumbly. Playing over Meta Horizon Link should play vibrations correctly inside RETUBED, but I have not tested it.
-
-For a freeze or a crash, hold Shift and press **Play (Debug)**. Please re-create the bug and then send the zip to the issue tracker using the **Zip my logs...** button with your report.
-
-## For developers
-
-The converter recovers C# from your APK, applies the repairs in [port/patches](port/patches), compiles the result for Windows, converts the game's asset bundles, and assembles them with a prebuilt player that contains no game code.
-
-[Architecture](docs/ARCHITECTURE.md), [Building from this repository](docs/BUILDING.md), [Contributing](docs/CONTRIBUTING.md), and the [Changelog](docs/CHANGELOG.md).
-
-## AI Use
-
-AI was used heavily to speed up development. Some features pertaining to specific hardware remain untested, due to me not having the hardware available to test. Reports would be greatly appreciated.
-
-**Models Used**:
-
-- Claude Fable 5.2
-- Claude Opus 5.5
-- Qwen3.8-Flash-Next
+- Only game build `v200599` is supported.
+- Online services (leaderboards / daily run) remain disabled on PC.
+- Virtual Desktop forces 160 Hz haptics regardless of frequency requests; Link / SteamVR play tuned frequencies natively.
 
 ## Credits
 
-Forked from upstream [TimBuckrue/RETUBED](https://github.com/TimBuckrue/RETUBED). H3VR2 is made by RUST LTD. Code recovery uses the Rewind IL2CPP decompiler. Third-party code and its licenses are listed in [NOTICE.md](NOTICE.md).
+RETUBED-rs is forked from upstream [TimBuckrue/RETUBED](https://github.com/TimBuckrue/RETUBED). *H3VR2* is made by RUST LTD. Code recovery uses the Rewind IL2CPP decompiler. Third-party components and licenses are listed in [NOTICE.md](NOTICE.md).
 
-RETUBED is an unofficial, independent fan project, not affiliated with or endorsed by RUST LTD, Meta, or Unity. No game files, keys, prebuilt game executables, or saves are distributed. RETUBED's own code is under the [MIT license](LICENSE).
+This is an unofficial, independent fan project, not affiliated with or endorsed by RUST LTD, Meta, or Unity. RETUBED-rs's own code is licensed under the [MIT License](LICENSE).
 
-<!-- gameplay: clips for the web page (left out of the copy inside the zip) -->
 <p align="center">
-  <img src="docs/media/retubed-more.webp" alt="A shotgun with far too many laser sights" width="480">
+  <img src="docs/media/retubed-range.webp" alt="Shooting at the indoor range" width="49%">
+  <img src="docs/media/retubed-dynamic.webp" alt="Dynamic shooting course" width="49%">
 </p>
-<!-- /gameplay -->

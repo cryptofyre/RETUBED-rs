@@ -1,5 +1,5 @@
 # Rust build & installer output
-recomp-rs/target/
+/target/
 
 # Local Unity / launcher workspace artifacts
 Library/

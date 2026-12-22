@@ -1,99 +1,51 @@
-# How RETUBED works
+# Architecture
 
-Two halves run on the player's machine from the player's own files: the **code half** rebuilds the game's C# assemblies
-for the PC, the **content half** converts the game's content for the PC. They meet in an **empty player**: a Unity PC
-player built by this project without any game code or content, into which the converted parts are dropped. No Unity
-editor runs on the player's machine.
+**RETUBED-rs** is organized around a root Cargo workspace (`crates/`, 11 crates) paired with a slim `runtime/` support directory (with automatic fallback to legacy `recomp/` installs), the Unity runtime kit & patch references in `port/`, and an Inno Setup 6 Windows installer builder in `installer/`.
 
-```
- player's headset                               player's PC
- ----------------                               ------------------------------------------------------------------
- com.rustltd.h3vr2.apk  ---+--> verify (SHA-256 of the one supported build, v200599)
-                           |
-                           |  CODE HALF  (recomp/convert.py; each stage hash-checked, resumable, skipped when done)
-                           +--> unpack      libil2cpp.so, global-metadata.dat out of the APK
-                           +--> recover     Rewind decompiler, the game's assemblies in one run (about 5 GB RAM)
-                           |                -> C# source + Rewind's rebuilt reference DLLs (stubs)
-                           +--> derive      recomp/derive: the game data some repairs need (text tables, resource
-                           |                bytes, hand poses, assembly attributes), read from the APK and the rebuilt
-                           |                DLLs, so the repairs themselves carry no game data
-                           +--> sanitize    _analysis/compile_gate/sanitize.py (mechanical clean-up)
-                           +--> patch       port/patches/NNN_*.py in number order (the repairs; they are being moved
-                           |                to finding the text they change by hash; derived data from `derive`)
-                           +--> compile     Roslyn (csc) against the empty player's Unity / package DLLs and the
-                           |                .NET Standard 2.1 reference set; Entities source generators
-                           +--> ilpp        IL post-processing (Entities ISystem forwarders, type registry) by our host
-                           |                -> Footlong*.dll, the tweening library, Sirenix, the localization library, ... (the game's assemblies, rebuilt)
-                           |
- footlong.base.hdog  ------+  CONTENT HALF  (recomp/player/convert_content.py)
-                           +--> bundles     asset bundles re-targeted Android -> Windows (ASTC -> BC7 / RGBAHalf)
-                           +--> resources   the built-in Resources bundle, the loading-scene bundle
-                           +--> banks       audio-engine sound banks, copied unchanged
-                           |
- vendor downloads  --------+--> vendor      audio-engine integration, spatial-audio plugin, the haptics SDK: from their makers, by the player
-                           |
- empty player (download) --+--> assemble    recomp/player/assemble.py: copy the empty player, add the rebuilt
-                                            assemblies (ScriptingAssemblies.json, RuntimeInitializeOnLoads.json
-                                            written from their metadata), link the content, write the launcher, add
-                                            the OpenXR layer (built when a C compiler is found, see BUILDING.md)
-                                            -> playable folder, started with RETUBED.cmd
-```
+## Workspace Crates
 
-## The code half
-
-- **Recover.** Rewind reads `libil2cpp.so` and `global-metadata.dat` and writes C# per assembly. Its output is
-  byte-identical run to run and machine to machine (measured), which matters because the repairs find their places by
-  exact text. One run covers the game's own assemblies; with the engine's included it would need more than 86 GB of memory.
-- **Sanitize and patch.** `sanitize.py` makes the output compilable in bulk; the repairs then restore what the
-  decompiler got wrong or left out (see CONTRIBUTING.md). About 280 repairs run, 11 of them guided by compiler errors.
-  On the development PC the patched tree is byte-identical to the development tree.
-- **Compile and post-process.** Roslyn compiles the 23 game assemblies with the defines, options, and references Unity
-  would use (`recomp/assemblies.json`). Unity's IL post-processors are reproduced by our own host
-  (`recomp/tools/ilpp/`), with Burst's processor left out on purpose so the game's Burst code runs managed instead of
-  calling itself in a loop. The resulting DLLs have the same metadata surface as the editor-built ones.
-
-## The content half
-
-The content container `footlong.base.hdog` (about 2.8 GB, downloaded by the game to the headset) holds the asset
-bundles and sound banks. The converter re-targets the bundles to Windows and re-encodes textures the PC cannot use; the
-game's shaders stay the Quest's Vulkan programs, which is why the PC build runs on Vulkan. Built-in resources and the
-loading scene come from the APK's `data.unity3d`. The audio-engine bank key is derived from the player's files in memory at
-every start and never written.
-
-## The empty player
-
-Built by the project once per release with Unity 6000.3.3f1 from the kit (`port/unity_test_kit`) and
-`recomp/player/unity_editor`: Unity's runtime, the Unity packages the game uses (Entities, Collections, URP with the
-game's tonemapping added, XR Interaction Toolkit, OpenXR, Input System), our kit assemblies (boot, PC VR platform,
-controller profiles, RETUBED settings), and the project settings the game's content needs (layer names, physics,
-fixed time step, render pipeline values). A preflight refuses to build if any game assembly or vendor plugin would end
-up inside. Unity's Mono player loads assemblies listed in `ScriptingAssemblies.json`, so the rebuilt game DLLs are
-added after the build.
-
-## The kit
-
-`port/unity_test_kit` holds our C# that runs inside the player: the boot sequence, the PC VR platform layer that takes
-the place of the Quest platform, controller profiles for PC headsets, the RETUBED settings pages, the spectator camera,
-and the probes (self-tests started with `-porttest-*` flags that log pass / fail lines). Repairs that need PC-side code
-call into it by name.
-
-## Game updates
-
-`recomp/supported.json` pins the APK hash, the Rewind version, and the assembly groups. A new game build changes the
-recovered source, so every repair's anchors have to be re-checked and the build-specific numbers re-mapped
-(`port/patches/000_*` maps addresses between builds). That is a new release of this project.
-
-## Where things are in this repository
-
-| Path | What |
+| Crate | Responsibility |
 |---|---|
-| `recomp/convert.py`, `recomp/recomplib/`, `recomp/tools/` | the code half |
-| `recomp/derive/` | the derive stage: game datthe repairs need, from the player's own APK |
-| `recomp/player/` | content conversion, assembly, launcher, the empty-player build scripts |
-| `recomp/player/xr_layer/` | RETUBED's OpenXR layer for the start on Quest Link / Air Link (C), its build script, and its checks |
-| `port/patches/`, `port/REPAIRS.md` | the repairs and their table |
-| `port/unity_test_kit/` | the kit (C#, Editor scripts, content tools) |
-| `_analysis/compile_gate/` | `sanitize.py` and the compile gate |
-| `_analysis/tools/` | reverse-engineering helpers the repairs cite as evidence |
-| `recomp/export/` | the export allow-list and the leak scanner that guard what is published |
-| `recomp/tests/` | unit tests on synthetic input (no game files needed) |
+| `crates/retubed-core` | Streaming SHA-256 / parallel `tree_digest`, resumable `manifest.json`, `supported.json` / `assemblies.json` configs, Windows memory watchdog (`procmon`), Roslyn / `CodeGen` builders (including isolated `Unity.Burst.Cecil*` compilation for `Unity.Burst.CodeGen`), `runtime_dir()` layout helper (`runtime/` → legacy `recomp/` fallback), and `ProgressEvent` / `CancelToken` primitives |
+| `crates/retubed-formats` | Unified ECMA-335 PE/CLI metadata reader (`ecma335.rs`), UnityFS v6–8 reader & LZ4 writer (`unityfs.rs`), `SerializedFile` v22 TypeTree engine (`typetree.rs`) + `relayout_v22`, ELF64 + `global-metadata.dat` reader (`il2cpp.rs`), `.hdog` reader/writer (`hdog.rs`), SMOL-V↔SPIR-V codec (`smolv.rs`), and Forward+ light-tile shader clamper (`tiles_clamp.rs`) |
+| `crates/retubed-derive` | Regenerates derived game-data tables from APK + Rewind DLLs |
+| `crates/retubed-sanitize` | Parallel C# lexer/sanitizer normalizing compiler-generated names and CRLF→LF |
+| `crates/retubed-patch` | In-memory VFS (`SourceTree`), persistent DAG-parallel `RoslynGate` (`ugate.rs`), **`318 / 318` native Rust patches** (covering `#000`–`#583`), plus optional Python worker client (`py_worker.rs`) for compatibility |
+| `crates/retubed-compile` | DAG-parallel Roslyn compilation (`compile.rs`), parallel `IlppHost` + `MetaSurface` (`ilpp.rs`, with automatic `Unity.Burst.CodeGen` `fallback` mode), parallel `QuietStubs` (`stubs.rs`), and **standalone Burst AOT compilation** (`burst.rs`) |
+| `crates/retubed-content` | Native ASTC→BC7/RGBAHalf bundle transcoder (`transcode.rs`), `tiles_clamp` integration, 3.75 GiB `.hdog` packer (`bundles.rs`), audio bank key verifier (`audio_key.rs`), and native `mipgroups.rs` (`textures` stage) |
+| `crates/retubed-assemble` | Player assembly, ECMA-335 validation, `ScriptingAssemblies.json` & `RuntimeInitializeOnLoads.json` generation, `lib_burst_generated.dll` placement (avoiding `UNITY_BURST_DISABLE_COMPILATION=1`), hard-link content placement, and `game_settings.rs` |
+| `crates/retubed-pipeline` | Shared 12-stage orchestrator (`verify`, `unpack`, `recover`, `sanitize`, `derive`, `patch`, `compile`, `ilpp`, `stubs`, `content`, `textures`, `assemble`), background content conversion (`content_beside`), Burst AOT auto-wiring, preflight checks (`preflight.rs`), and advisory `setup.lock` |
+| `crates/retubed-cli` | `retubed-recomp` binary exposing `convert`, `sanitize`, `derive`, `patch`, `content`, `textures`, `assemble`, and `refresh-release` |
+| `crates/retubed-gui` | Native `egui` / `eframe 0.38` desktop launcher (`RETUBED.exe`): Setup / Building / Ready / Error flows, Mods & Saves views, in-launcher **Graphics / Physics / Haptics / Performance & Loading** editor (`recomp_settings.rs` + `settings_view.rs`), Safe Graphics launch mode, and drag-and-drop handling |
+
+## Standalone Burst AOT (`#586`)
+
+- `installer/build_setup.py` bundles a slim Windows-x64 LLVM-19 subset of `com.unity.burst` 1.8.27 (**56 files, 62.31 MB** uncompressed vs. the 483.7 MB tarball; drops macOS/Linux/ARM64/console backends, `dsymutil.exe`, `llvm-lipo.exe`, `vswhere.exe`, and non-x64 RTL libs).
+- When `bcl.exe` and `Unity.Burst.CodeGen` are available and `--burst-aot` is `auto` (default) or `on`:
+  1. `retubed-pipeline` upgrades `ilpp` to `fallback` mode (`UNITY_BURST_ENABLE_MANAGED_FALLBACKS_IN_PLAYER_BUILDS=1`) and compiles `Unity.Burst.CodeGen` against its own `Unity.Burst.Cecil*.dll` references.
+  2. `retubed-compile::burst` stages player `Managed/*.dll`, vendor managed DLLs, and compiled user DLLs, invokes `bcl.exe +burstc @burst.rsp` (`--platform=Windows --backend=burst-llvm-19 --target=X64_SSE2 --target=AVX2 --opt-level=3 --float-precision=Standard --global-safety-checks-setting=Off --target-framework=NetFramework`), and caches `work/burst/lib_burst_generated.dll` under a SHA-256 fingerprint (`burst.fp`).
+  3. `retubed-assemble` places `lib_burst_generated.dll` into `RETUBED_Data/Plugins/x86_64/` and registers `$BurstDirectCallInitializer` entries in `RuntimeInitializeOnLoads.json`.
+- Empirically verified on `v200599`: **906 entry points** (`FootlongAI: 22`, `Footlong.Ballistics: 28`, `Footlong: 22`, packages: `834`) compiled with 0 `BC*` errors into a `2.94 MB` native DLL.
+
+## `runtime/` Layout & Legacy Compatibility
+
+The legacy `recomp/` directory has been replaced with a minimal 47-file `runtime/` directory containing only the assets and Python helpers actively invoked at runtime or for mod/save management:
+
+- `runtime/{supported.json, assemblies.json, pins.json, headset.py, h3mod.py}`
+- `runtime/derive/slots.v2005{84,96,99}.json`
+- `runtime/tools/{MetaSurface.cs, QuietStubs.cs, ilpp/*.cs}`
+- `runtime/player/{game_settings, hdog, launcher, convert_content, mipgroups, assemble, pe_meta, build_vendor, build_kit_game}.py` + `xr_layer/`
+- `runtime/recomplib/{__init__, procmon, compile, dotnet, patch_worker, patchrun, ugate_shim}.py`
+- `runtime/release/{gui, rl_build, rl_play, rl_debug, first_run, update, modman, mods, modbrowse, modupdate, bepcfg, vr_logs}.py` + `recomplauncher.json`, `release_pins.json`, `licenses/`
+
+Every Rust crate (`retubed_core::util::runtime_dir`) as well as `runtime/player/launcher.py`, `runtime/release/rl_play.py`, `runtime/release/update.py`, and `app/RETUBED-headset.cmd` check `runtime/` first and automatically fall back to legacy `recomp/` when running against an older installation.
+
+## Building & Testing
+
+```powershell
+cargo test
+cargo build --release -p retubed-gui -p retubed-cli
+python installer/build_setup.py --fetch-release
+```
+
+See [README.md](../README.md) for CLI flags and [REPAIRS.md](../port/REPAIRS.md) for the full patch log (`#001`–`#586`).
