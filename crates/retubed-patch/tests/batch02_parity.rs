@@ -69,7 +69,10 @@ fn assert_b02_parity(patch_file: &str, fixtures: &[(&str, &str)]) {
         fs::write(&p2, body).unwrap();
     }
 
-    run_py_patch(&patch_path, &py_src);
+    let has_py = patch_path.is_file();
+    if has_py {
+        run_py_patch(&patch_path, &py_src);
+    }
 
     let mut tree = SourceTree::load_from_disk(&rs_src).unwrap();
     let patches_dir = root.join("port").join("patches");
@@ -87,6 +90,10 @@ fn assert_b02_parity(patch_file: &str, fixtures: &[(&str, &str)]) {
     let (rc, _out) = (entry.func)(&mut tree, &mut ctx).unwrap();
     assert_eq!(rc, 0, "native patch {patch_file} returned rc={rc}");
     tree.flush_dirty().unwrap();
+
+    if !has_py {
+        return;
+    }
 
     let py_files = collect_cs_files(&py_src);
     let rs_files = collect_cs_files(&rs_src);

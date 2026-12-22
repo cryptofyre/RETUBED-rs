@@ -952,7 +952,7 @@ class Build:
 
     def patch_count(self):
         import glob
-        return len(glob.glob(os.path.join(CONVERTER, 'port', 'patches', '[0-9][0-9][0-9]_*.py'))) or 294
+        return len(glob.glob(os.path.join(CONVERTER, 'port', 'patches', '[0-9][0-9][0-9]_*.py'))) or 318
 
     # -- after the conversion
     def finish(self, inputs):

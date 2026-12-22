@@ -10,7 +10,7 @@
 | `crates/retubed-formats` | Unified ECMA-335 PE/CLI metadata reader (`ecma335.rs`), UnityFS v6 to v8 reader and LZ4 writer (`unityfs.rs`), `SerializedFile` v22 TypeTree engine (`typetree.rs`) + `relayout_v22`, ELF64 + `global-metadata.dat` reader (`il2cpp.rs`), `.hdog` reader/writer (`hdog.rs`), SMOL-V/SPIR-V codec (`smolv.rs`), and Forward+ light-tile shader clamper (`tiles_clamp.rs`) |
 | `crates/retubed-derive` | Regenerates derived game-data tables from APK + Rewind DLLs |
 | `crates/retubed-sanitize` | Parallel C# lexer/sanitizer normalizing compiler-generated names and CRLF to LF |
-| `crates/retubed-patch` | In-memory VFS (`SourceTree`), persistent DAG-parallel `RoslynGate` (`ugate.rs`), 318/318 native Rust patches (`#000` to `#583`), plus optional Python worker client (`py_worker.rs`) for compatibility |
+| `crates/retubed-patch` | In-memory VFS (`SourceTree`), persistent DAG-parallel `RoslynGate` (`ugate.rs`), canonical `ALL_PATCH_NAMES` table, 318/318 native Rust patches (`#000` to `#583`), and optional Python worker client (`py_worker.rs`) for compatibility |
 | `crates/retubed-compile` | DAG-parallel Roslyn compilation (`compile.rs`), parallel `IlppHost` + `MetaSurface` (`ilpp.rs`, with automatic `Unity.Burst.CodeGen` `fallback` mode), parallel `QuietStubs` (`stubs.rs`), and standalone Burst AOT compilation (`burst.rs`) |
 | `crates/retubed-content` | Native ASTC-to-BC7/RGBAHalf bundle transcoder (`transcode.rs`), `tiles_clamp` integration, 3.75 GiB `.hdog` packer (`bundles.rs`), audio bank key verifier (`audio_key.rs`), and native `mipgroups.rs` (`textures` stage) |
 | `crates/retubed-assemble` | Player assembly, ECMA-335 validation, `ScriptingAssemblies.json` and `RuntimeInitializeOnLoads.json` generation, `lib_burst_generated.dll` placement (avoiding `UNITY_BURST_DISABLE_COMPILATION=1`), hard-link content placement, and `game_settings.rs` |
@@ -29,7 +29,7 @@
 
 ## Runtime layout and legacy compatibility
 
-The legacy `recomp/` directory has been replaced with a 47-file `runtime/` directory containing the assets and Python helpers used at runtime and for mod/save management:
+The legacy `recomp/` directory has been replaced with a 47-file `runtime/` directory containing the assets and Python helpers used at runtime and for mod/save management. Obsolete Python patch scripts, Unity Editor test-kit projects, and dev harnesses have been removed from `port/`, leaving only `PortTest.Game`, the 19 patch data/C# files read by native Rust patches, the 9 content/FMOD Python helpers, and `REPAIRS.md`.
 
 - `runtime/{supported.json, assemblies.json, pins.json, headset.py, h3mod.py}`
 - `runtime/derive/slots.v2005{84,96,99}.json`

@@ -1,11 +1,16 @@
 """Build the Windows Inno Setup installer for RETUBED.
 
 Produces: <out>/RETUBED-Setup-v<version>-Windows-x64.exe
+With --build-zip (all-in-one mode): also produces
+  <out>/RETUBED-v<version>-Windows-x64.zip
+  <out>/RETUBED-update.json
+  <out>/SHA256SUMS.txt
 
 usage:
   python installer/build_setup.py [--version 0.2.20] [--out <dir>]
          [--fetch-release] [--cache-dir <dir>]
          [--release-dir <unpacked release dir or release .zip>] [--no-burst] [--burst-tgz <tgz>]
+         [--sign] [--sign-cli <path>] [--build-zip] [--notes-file <path>]
          [--skip-cargo] [--keep-stage] [--iscc <path>]
 """
 import argparse
@@ -17,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import time
 import urllib.request
 import zipfile
 
@@ -24,6 +30,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..'))
 RUNTIME = os.path.join(ROOT, 'runtime')
 ICON_FILE = os.path.join(HERE, 'retubed.ico')
+VERSION_FILE = os.path.join(ROOT, 'VERSION')
+TIMESTAMP_URL = 'http://timestamp.acs.microsoft.com/'
 UPSTREAM_BASE_REPO = 'TimBuckrue/RETUBED'
 ISS_FILE = os.path.join(HERE, 'retubed.iss')
 HEADSET_CMD_CONTENT = (
@@ -45,6 +53,124 @@ def sha256_file(path):
         for chunk in iter(lambda: f.read(8 << 20), b''):
             h.update(chunk)
     return h.hexdigest()
+
+
+def read_repo_version():
+    if os.path.isfile(VERSION_FILE):
+        with open(VERSION_FILE, encoding='utf-8') as f:
+            ver = f.read().strip()
+        if ver:
+            return ver
+    return '0.2.20'
+
+
+def read_notes_file(path):
+    if not path:
+        return []
+    with open(path, encoding='utf-8') as f:
+        lines = []
+        for raw in f:
+            line = raw.strip()
+            if not line or line.startswith('#'):
+                continue
+            if line.startswith(('- ', '* ')):
+                line = line[2:].strip()
+            if line:
+                lines.append(line)
+            if len(lines) >= 8:
+                break
+    return lines
+
+
+def sign_file(path, sign_cli=None):
+    """Sign a Windows binary using Azure Artifact Signing via the dotnet `sign` CLI."""
+    endpoint = os.environ.get('ARTIFACT_SIGNING_ENDPOINT', '').strip()
+    account = os.environ.get('ARTIFACT_SIGNING_ACCOUNT', '').strip()
+    profile = os.environ.get('ARTIFACT_SIGNING_PROFILE', '').strip()
+    missing = [
+        name for name, val in (
+            ('ARTIFACT_SIGNING_ENDPOINT', endpoint),
+            ('ARTIFACT_SIGNING_ACCOUNT', account),
+            ('ARTIFACT_SIGNING_PROFILE', profile),
+        ) if not val
+    ]
+    if missing:
+        raise SystemExit(
+            'Azure Artifact Signing is not configured; missing environment variable(s): '
+            + ', '.join(missing)
+        )
+
+    abs_path = os.path.abspath(path)
+    if not os.path.isfile(abs_path):
+        raise SystemExit(f'File to sign does not exist: {abs_path}')
+
+    cli = sign_cli or os.environ.get('SIGN_CLI_PATH') or shutil.which('sign') or 'sign'
+    cmd = [
+        cli,
+        'code',
+        'artifact-signing',
+        '--artifact-signing-endpoint', endpoint,
+        '--artifact-signing-account', account,
+        '--artifact-signing-certificate-profile', profile,
+        '--file-digest', 'SHA256',
+        '--timestamp-url', TIMESTAMP_URL,
+        '--timestamp-digest', 'SHA256',
+        '--base-directory', os.path.dirname(abs_path),
+        '--verbosity', 'Information',
+        os.path.basename(abs_path),
+    ]
+    print(f'Signing {os.path.basename(abs_path)} with Azure Artifact Signing...', flush=True)
+    subprocess.run(cmd, check=True)
+    verify_signature(abs_path)
+
+
+def verify_signature(path):
+    """Verify a Windows binary has a Valid Authenticode signature."""
+    abs_path = os.path.abspath(path)
+    escaped = abs_path.replace("'", "''")
+    ps = (
+        f"$s = Get-AuthenticodeSignature -LiteralPath '{escaped}'; "
+        "if ($s.Status -ne 'Valid') { "
+        "Write-Error \"Signature status for $env:TARGET is $($s.Status): $($s.StatusMessage)\"; "
+        "exit 1 }; "
+        "$c = $s.SignerCertificate; "
+        "Write-Output \"Valid signature: $($c.Subject) (Thumbprint $($c.Thumbprint))\""
+    )
+    env = dict(os.environ, TARGET=os.path.basename(abs_path))
+    res = subprocess.run(
+        ['powershell', '-NoProfile', '-NonInteractive', '-Command', ps],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    if res.returncode != 0:
+        raise SystemExit(
+            f'Authenticode verification failed for {abs_path}:\n'
+            + (res.stderr or res.stdout).strip()
+        )
+    print(f'  {os.path.basename(abs_path)}: {res.stdout.strip()}', flush=True)
+
+
+def write_release_zip(stage_dir, zip_path):
+    """Create a portable release zip with POSIX forward-slash entry paths."""
+    stage_abs = os.path.abspath(stage_dir)
+    if os.path.isfile(zip_path):
+        os.remove(zip_path)
+    file_count = 0
+    with zipfile.ZipFile(zip_path, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        for dp, dns, fns in os.walk(stage_abs):
+            dns.sort()
+            fns.sort()
+            rel_dir = os.path.relpath(dp, stage_abs)
+            for fn in fns:
+                full = os.path.join(dp, fn)
+                arc = fn if rel_dir == '.' else os.path.join(rel_dir, fn).replace(os.sep, '/')
+                zf.write(full, arc)
+                file_count += 1
+    size = os.path.getsize(zip_path)
+    digest = sha256_file(zip_path)
+    print(f'Built release zip: {zip_path} ({file_count} files, {size / (1024 * 1024):.2f} MB, SHA-256 {digest})', flush=True)
+    return size, digest
 
 
 def find_iscc(explicit=None):
@@ -363,7 +489,7 @@ def verify_staged_release(app_dir):
     print('Verified staged all-in-one release via rl_build.check_release(verify_release=True): PASS', flush=True)
 
 
-def stage_files(stage, version, release_src, burst_tgz=None):
+def stage_files(stage, version, release_src, burst_tgz=None, sign=False, sign_cli=None):
     if os.path.exists(stage):
         shutil.rmtree(stage)
     os.makedirs(stage, exist_ok=True)
@@ -375,6 +501,8 @@ def stage_files(stage, version, release_src, burst_tgz=None):
         if not os.path.isfile(p):
             raise SystemExit(f'Missing built binary: {p} (run without --skip-cargo)')
 
+    built_ts = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+
     if release_src:
         shutil.copytree(release_src, stage, dirs_exist_ok=True)
         app_dir = os.path.join(stage, 'app')
@@ -382,8 +510,13 @@ def stage_files(stage, version, release_src, burst_tgz=None):
         stage_converter(app_dir)
         if burst_tgz:
             stage_burst_package(app_dir, burst_tgz)
-        shutil.copy2(gui_exe, os.path.join(stage, 'RETUBED.exe'))
-        shutil.copy2(recomp_exe, os.path.join(app_dir, 'retubed-recomp.exe'))
+        staged_gui = os.path.join(stage, 'RETUBED.exe')
+        staged_recomp = os.path.join(app_dir, 'retubed-recomp.exe')
+        shutil.copy2(gui_exe, staged_gui)
+        shutil.copy2(recomp_exe, staged_recomp)
+        if sign:
+            sign_file(staged_gui, sign_cli=sign_cli)
+            sign_file(staged_recomp, sign_cli=sign_cli)
         with open(os.path.join(app_dir, 'RETUBED-headset.cmd'), 'w', encoding='utf-8', newline='') as f:
             f.write(HEADSET_CMD_CONTENT)
         rel_json_path = os.path.join(app_dir, 'release.json')
@@ -391,19 +524,25 @@ def stage_files(stage, version, release_src, burst_tgz=None):
             with open(rel_json_path, encoding='utf-8') as f:
                 rel = json.load(f)
             rel['version'] = version
+            rel['built'] = built_ts
             with open(rel_json_path, 'w', encoding='utf-8', newline='\n') as f:
                 json.dump(rel, f, indent=2)
                 f.write('\n')
         print('Refreshing release manifest in staged all-in-one bundle...', flush=True)
-        subprocess.run([recomp_exe, 'refresh-release', '--install', app_dir], check=True)
+        subprocess.run([staged_recomp, 'refresh-release', '--install', app_dir], check=True)
         verify_staged_release(app_dir)
         print(f'Staged all-in-one release bundle from {release_src}', flush=True)
         return False
 
     app_dir = os.path.join(stage, 'app')
     os.makedirs(app_dir, exist_ok=True)
-    shutil.copy2(gui_exe, os.path.join(stage, 'RETUBED.exe'))
-    shutil.copy2(recomp_exe, os.path.join(app_dir, 'retubed-recomp.exe'))
+    staged_gui = os.path.join(stage, 'RETUBED.exe')
+    staged_recomp = os.path.join(app_dir, 'retubed-recomp.exe')
+    shutil.copy2(gui_exe, staged_gui)
+    shutil.copy2(recomp_exe, staged_recomp)
+    if sign:
+        sign_file(staged_gui, sign_cli=sign_cli)
+        sign_file(staged_recomp, sign_cli=sign_cli)
     for fn in ('LICENSE', 'NOTICE.md'):
         src = os.path.join(ROOT, fn)
         if os.path.isfile(src):
@@ -421,6 +560,7 @@ def stage_files(stage, version, release_src, burst_tgz=None):
     rel_meta = {
         'name': 'RETUBED',
         'version': version,
+        'built': built_ts,
         'game_build': game_build,
         'native_rust': True,
         'standalone_overlay': True,
@@ -437,7 +577,7 @@ def stage_files(stage, version, release_src, burst_tgz=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Build RETUBED Windows Setup installer with Inno Setup 6')
-    ap.add_argument('--version', default=None)
+    ap.add_argument('--version', default=None, help='release version (defaults to repo VERSION file)')
     ap.add_argument('--out', default=os.path.join(ROOT, 'target', 'installer'))
     ap.add_argument('--fetch-release', action='store_true',
                     help='fetch and verify the official RETUBED release zip from GitHub into --cache-dir')
@@ -447,6 +587,14 @@ def main(argv=None):
     ap.add_argument('--no-burst', action='store_true',
                     help='omit bundling slim Windows-x64 com.unity.burst (Burst AOT compiler)')
     ap.add_argument('--burst-tgz', help='optional local path to com.unity.burst-1.8.27.tgz')
+    ap.add_argument('--sign', action='store_true',
+                    help='sign RETUBED.exe, retubed-recomp.exe, and Setup exe using Azure Artifact Signing')
+    ap.add_argument('--sign-cli', default=None,
+                    help='explicit path to dotnet sign.exe (defaults to SIGN_CLI_PATH or sign on PATH)')
+    ap.add_argument('--build-zip', action='store_true',
+                    help='also write portable release zip, RETUBED-update.json, and SHA256SUMS.txt (all-in-one mode)')
+    ap.add_argument('--notes-file', default=None,
+                    help='optional release notes file to embed in RETUBED-update.json')
     ap.add_argument('--skip-cargo', action='store_true')
     ap.add_argument('--keep-stage', action='store_true')
     ap.add_argument('--iscc', help='explicit path to ISCC.exe')
@@ -461,20 +609,42 @@ def main(argv=None):
     stage_dir = os.path.join(out_dir, 'stage')
     extract_dir = os.path.join(out_dir, '_release_extract')
     extracted = False
-    version = args.version or '0.2.20'
+    version = args.version or read_repo_version()
+    zip_info = None
+    rel_meta = {}
     try:
         release_src = None
         release_arg = args.release_dir
         if not release_arg and args.fetch_release:
             release_arg, fetched_ver = fetch_official_release(os.path.abspath(args.cache_dir))
-            if args.version is None and fetched_ver:
+            if args.version is None and fetched_ver and not os.path.isfile(VERSION_FILE):
                 version = fetched_ver
         if release_arg:
             release_src, extracted = resolve_release_source(release_arg, extract_dir)
         burst_tgz = None
         if not args.no_burst:
             burst_tgz = fetch_burst_tgz(os.path.abspath(args.cache_dir), args.burst_tgz)
-        is_overlay = stage_files(stage_dir, version, release_src, burst_tgz=burst_tgz)
+        is_overlay = stage_files(
+            stage_dir,
+            version,
+            release_src,
+            burst_tgz=burst_tgz,
+            sign=args.sign,
+            sign_cli=args.sign_cli,
+        )
+
+        rel_json_path = os.path.join(stage_dir, 'app', 'release.json')
+        if os.path.isfile(rel_json_path):
+            with open(rel_json_path, encoding='utf-8') as f:
+                rel_meta = json.load(f)
+
+        if args.build_zip:
+            if is_overlay:
+                raise SystemExit('--build-zip requires an all-in-one release (--fetch-release or --release-dir)')
+            zip_name = f'RETUBED-v{version}-Windows-x64.zip'
+            zip_path = os.path.join(out_dir, zip_name)
+            zip_size, zip_sha = write_release_zip(stage_dir, zip_path)
+            zip_info = (zip_name, zip_path, zip_size, zip_sha)
 
         cmd = [
             iscc,
@@ -493,12 +663,41 @@ def main(argv=None):
         if extracted and os.path.isdir(extract_dir):
             shutil.rmtree(extract_dir, ignore_errors=True)
 
-    setup_exe = os.path.join(out_dir, f'RETUBED-Setup-v{version}-Windows-x64.exe')
+    setup_name = f'RETUBED-Setup-v{version}-Windows-x64.exe'
+    setup_exe = os.path.join(out_dir, setup_name)
     if not os.path.isfile(setup_exe):
         raise SystemExit(f'Expected installer not produced: {setup_exe}')
+    if args.sign:
+        sign_file(setup_exe, sign_cli=args.sign_cli)
     size_mb = os.path.getsize(setup_exe) / (1024 * 1024)
     digest = sha256_file(setup_exe)
     print(f'Built: {setup_exe} ({size_mb:.2f} MB, SHA-256 {digest})', flush=True)
+
+    if zip_info:
+        zip_name, _, zip_size, zip_sha = zip_info
+        notes = read_notes_file(args.notes_file)
+        update_doc = {
+            'version': version,
+            'build_id': rel_meta.get('build_id', ''),
+            'game_build': rel_meta.get('game_build', 'v200599'),
+            'zip': zip_name,
+            'size': zip_size,
+            'sha256': zip_sha,
+            'built': rel_meta.get('built', time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())),
+            'notes': notes,
+            'installer': setup_name,
+            'installer_sha256': digest,
+        }
+        update_path = os.path.join(out_dir, 'RETUBED-update.json')
+        with open(update_path, 'w', encoding='utf-8', newline='\n') as f:
+            json.dump(update_doc, f, indent=2)
+            f.write('\n')
+        sums_path = os.path.join(out_dir, 'SHA256SUMS.txt')
+        with open(sums_path, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(f'{digest}  {setup_name}\n')
+            f.write(f'{zip_sha}  {zip_name}\n')
+        print(f'Wrote: {update_path}', flush=True)
+        print(f'Wrote: {sums_path}', flush=True)
     return 0
 
 

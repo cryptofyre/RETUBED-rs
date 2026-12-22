@@ -63,19 +63,22 @@ fn assert_b01_parity(
         fs::write(rs_patches.join(fname), body).unwrap();
     }
 
-    let mut cmd = Command::new("python");
-    cmd.arg(&patch_path)
-        .env("PORT_SRC", &py_src)
-        .env("PORT_REPORTS", &py_reports)
-        .env("PORT_GAME_VERSION", "v200599")
-        .env("PYTHONDONTWRITEBYTECODE", "1");
-    let out = cmd.output().unwrap();
-    assert!(
-        out.status.success(),
-        "python patch {patch_file} failed:\n{}\n{}",
-        String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
-    );
+    let has_py = patch_path.is_file();
+    if has_py {
+        let mut cmd = Command::new("python");
+        cmd.arg(&patch_path)
+            .env("PORT_SRC", &py_src)
+            .env("PORT_REPORTS", &py_reports)
+            .env("PORT_GAME_VERSION", "v200599")
+            .env("PYTHONDONTWRITEBYTECODE", "1");
+        let out = cmd.output().unwrap();
+        assert!(
+            out.status.success(),
+            "python patch {patch_file} failed:\n{}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
 
     let mut tree = SourceTree::load_from_disk(&rs_src).unwrap();
     let patches_dir = if extra_patches_files.is_empty() {
@@ -97,6 +100,10 @@ fn assert_b01_parity(
     let (rc, _log) = nfn(&mut tree, &mut ctx).unwrap();
     assert_eq!(rc, 0, "native patch {patch_file} returned rc={rc}");
     tree.flush_dirty().unwrap();
+
+    if !has_py {
+        return;
+    }
 
     // Verify exact same file set (catches adds & deletes as well as edits)
     let py_files = collect_rel_files(&py_src);

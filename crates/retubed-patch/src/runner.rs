@@ -83,7 +83,34 @@ pub fn discover_patches(patches_dir: &Path) -> Result<Vec<PathBuf>> {
 }
 
 pub fn run_patch_stage(opts: &PatchOptions) -> Result<PatchReport> {
-    let plist = discover_patches(&opts.patches_dir)?;
+    let plist: Vec<PathBuf> = match opts.mode {
+        PatchMode::NativeOnly => native::ALL_PATCH_NAMES
+            .iter()
+            .map(|name| opts.patches_dir.join(name))
+            .collect(),
+        PatchMode::Hybrid => {
+            let found = discover_patches(&opts.patches_dir)?;
+            if found.is_empty() {
+                native::ALL_PATCH_NAMES
+                    .iter()
+                    .map(|name| opts.patches_dir.join(name))
+                    .collect()
+            } else {
+                found
+            }
+        }
+        PatchMode::PythonWorker | PatchMode::PythonSubprocess => {
+            let found = discover_patches(&opts.patches_dir)?;
+            if found.is_empty() {
+                bail!(
+                    "no numbered .py patch scripts found in {} (mode {:?} requires Python patch scripts; use --patch-mode native-only)",
+                    opts.patches_dir.display(),
+                    opts.mode
+                );
+            }
+            found
+        }
+    };
     let port_dir = opts.port_root.join("port");
     let worker_script = default_worker_script(&opts.port_root);
     let patchrun_script = default_patchrun_script(&opts.port_root);

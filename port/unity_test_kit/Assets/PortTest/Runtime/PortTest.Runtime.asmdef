@@ -1,7 +1,0 @@
-{
-    "name": "PortTest.Runtime",
-    "rootNamespace": "PortTest",
-    "references": [],
-    "autoReferenced": true,
-    "allowUnsafeCode": false
-}

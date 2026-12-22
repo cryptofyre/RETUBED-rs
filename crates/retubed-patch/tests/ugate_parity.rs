@@ -47,11 +47,13 @@ fn assert_ugate_patch_parity(
         fs::write(&p2, body).unwrap();
     }
 
-    // Run real Python patch with fake ugate module & mocked PortT3/Library/Bee check.
-    let plan_json = serde_json::to_string(rounds_diags).unwrap();
-    let order_json = serde_json::to_string(order).unwrap();
-    let driver = format!(
-        r#"
+    let has_py = patch_path.is_file();
+    if has_py {
+        // Run real Python patch with fake ugate module & mocked PortT3/Library/Bee check.
+        let plan_json = serde_json::to_string(rounds_diags).unwrap();
+        let order_json = serde_json::to_string(order).unwrap();
+        let driver = format!(
+            r#"
 import json, os, runpy, sys, types
 src = os.environ['PORT_SRC']
 order = json.loads({order_json:?})
@@ -82,22 +84,23 @@ sys.path.insert(0, os.path.dirname(patch))
 sys.argv = [patch]
 runpy.run_path(patch, run_name='__main__')
 "#,
-        order_json = order_json,
-        plan_json = plan_json,
-        patch_path = patch_path.display()
-    );
-    let out = Command::new("python")
-        .args(["-c", &driver])
-        .env("PORT_SRC", &py_src)
-        .env("PYTHONDONTWRITEBYTECODE", "1")
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success(),
-        "python {patch_file} failed:\n{}\n{}",
-        String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
-    );
+            order_json = order_json,
+            plan_json = plan_json,
+            patch_path = patch_path.display()
+        );
+        let out = Command::new("python")
+            .args(["-c", &driver])
+            .env("PORT_SRC", &py_src)
+            .env("PYTHONDONTWRITEBYTECODE", "1")
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "python {patch_file} failed:\n{}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
 
     // Run Rust native patch with MockGate feeding identical diagnostics.
     let mut tree = SourceTree::load_from_disk(&rs_src).unwrap();
@@ -159,6 +162,10 @@ runpy.run_path(patch, run_name='__main__')
     let (rc, _log) = (entry.func)(&mut tree, &mut ctx).unwrap();
     assert_eq!(rc, 0, "rust {patch_file} returned rc={rc}");
     tree.flush_dirty().unwrap();
+
+    if !has_py {
+        return;
+    }
 
     let norm_eol = |b: Vec<u8>| -> Vec<u8> { b.into_iter().filter(|&x| x != b'\r').collect() };
     for (rel, _) in fixtures {

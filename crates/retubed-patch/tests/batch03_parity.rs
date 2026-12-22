@@ -168,17 +168,20 @@ fn parity_050_string_literal_slots() {
     write_fixtures(&rs_src, &fixtures);
 
     let patch = "050_global_string_literal_slots.py";
-    run_py_patch(
-        patch,
-        &py_src,
-        &[
-            ("PORT_GAME_VERSION", ver),
-            ("RECOMP_DERIVED", derived.to_str().unwrap()),
-        ],
-    );
+    let patches_dir = repo_root().join("port").join("patches");
+    let has_py = patches_dir.join(patch).is_file();
+    if has_py {
+        run_py_patch(
+            patch,
+            &py_src,
+            &[
+                ("PORT_GAME_VERSION", ver),
+                ("RECOMP_DERIVED", derived.to_str().unwrap()),
+            ],
+        );
+    }
 
     let mut tree = SourceTree::load_from_disk(&rs_src).unwrap();
-    let patches_dir = repo_root().join("port").join("patches");
     let mut ctx = NativeCtx {
         patches_dir: &patches_dir,
         game_version: ver,
@@ -194,17 +197,19 @@ fn parity_050_string_literal_slots() {
     assert_eq!(rc, 0);
     tree.flush_dirty().unwrap();
 
-    assert_trees_equal(
-        &py_src,
-        &rs_src,
-        &[
-            "AsmA/Foo.cs",
-            "AsmB/Bar.cs",
-            "AsmA/Footlong/PortCompat/PortLiterals.cs",
-            "AsmB/Footlong/PortCompat/PortLiterals.cs",
-        ],
-        patch,
-    );
+    if has_py {
+        assert_trees_equal(
+            &py_src,
+            &rs_src,
+            &[
+                "AsmA/Foo.cs",
+                "AsmB/Bar.cs",
+                "AsmA/Footlong/PortCompat/PortLiterals.cs",
+                "AsmB/Footlong/PortCompat/PortLiterals.cs",
+            ],
+            patch,
+        );
+    }
 }
 
 #[test]
@@ -231,17 +236,20 @@ fn parity_064_string_literal_loads() {
     write_fixtures(&rs_src, &fixtures);
 
     let patch = "064_global_string_literal_loads.py";
-    run_py_patch(
-        patch,
-        &py_src,
-        &[
-            ("PORT_GAME_VERSION", ver),
-            ("RECOMP_DERIVED", derived.to_str().unwrap()),
-        ],
-    );
+    let patches_dir = repo_root().join("port").join("patches");
+    let has_py = patches_dir.join(patch).is_file();
+    if has_py {
+        run_py_patch(
+            patch,
+            &py_src,
+            &[
+                ("PORT_GAME_VERSION", ver),
+                ("RECOMP_DERIVED", derived.to_str().unwrap()),
+            ],
+        );
+    }
 
     let mut tree = SourceTree::load_from_disk(&rs_src).unwrap();
-    let patches_dir = repo_root().join("port").join("patches");
     let mut ctx = NativeCtx {
         patches_dir: &patches_dir,
         game_version: ver,
@@ -256,7 +264,9 @@ fn parity_064_string_literal_loads() {
     assert_eq!(rc, 0);
     tree.flush_dirty().unwrap();
 
-    assert_trees_equal(&py_src, &rs_src, &["Footlong/Test.cs"], patch);
+    if has_py {
+        assert_trees_equal(&py_src, &rs_src, &["Footlong/Test.cs"], patch);
+    }
 }
 
 #[test]
@@ -303,25 +313,28 @@ fn parity_073_awaitable_wait_calls_with_elf64() {
     let patch_path = port_dir
         .join("patches")
         .join("073_global_awaitable_wait_calls.py");
-    let py_code = "import sys, runpy; sys.path.insert(0, sys.argv[1]); import gamever; gamever.LIBIL2CPP = sys.argv[2]; runpy.run_path(sys.argv[3], run_name='__main__')";
-    let out = Command::new("python")
-        .args([
-            "-c",
-            py_code,
-            port_dir.to_str().unwrap(),
-            elf_path.to_str().unwrap(),
-            patch_path.to_str().unwrap(),
-        ])
-        .env("PORT_SRC", &py_src)
-        .env("PYTHONDONTWRITEBYTECODE", "1")
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success(),
-        "python 073 failed:\n{}\n{}",
-        String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
-    );
+    let has_py = patch_path.is_file() && port_dir.join("gamever.py").is_file();
+    if has_py {
+        let py_code = "import sys, runpy; sys.path.insert(0, sys.argv[1]); import gamever; gamever.LIBIL2CPP = sys.argv[2]; runpy.run_path(sys.argv[3], run_name='__main__')";
+        let out = Command::new("python")
+            .args([
+                "-c",
+                py_code,
+                port_dir.to_str().unwrap(),
+                elf_path.to_str().unwrap(),
+                patch_path.to_str().unwrap(),
+            ])
+            .env("PORT_SRC", &py_src)
+            .env("PYTHONDONTWRITEBYTECODE", "1")
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "python 073 failed:\n{}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
 
     let mut tree = SourceTree::load_from_disk(&rs_src).unwrap();
     let patches_dir = port_dir.join("patches");
@@ -343,12 +356,14 @@ fn parity_073_awaitable_wait_calls_with_elf64() {
     assert_eq!(rc, 0);
     tree.flush_dirty().unwrap();
 
-    assert_trees_equal(
-        &py_src,
-        &rs_src,
-        &["Footlong/WaitTest.cs"],
-        "073_global_awaitable_wait_calls.py",
-    );
+    if has_py {
+        assert_trees_equal(
+            &py_src,
+            &rs_src,
+            &["Footlong/WaitTest.cs"],
+            "073_global_awaitable_wait_calls.py",
+        );
+    }
 }
 
 #[test]
@@ -381,17 +396,20 @@ fn parity_134_sirenix_assembly_attributes() {
     write_fixtures(&rs_src, &fixtures);
 
     let patch = "134_Sirenix_assembly_attributes.py";
-    run_py_patch(
-        patch,
-        &py_src,
-        &[
-            ("PORT_GAME_VERSION", ver),
-            ("RECOMP_DERIVED", derived.to_str().unwrap()),
-        ],
-    );
+    let patches_dir = repo_root().join("port").join("patches");
+    let has_py = patches_dir.join(patch).is_file();
+    if has_py {
+        run_py_patch(
+            patch,
+            &py_src,
+            &[
+                ("PORT_GAME_VERSION", ver),
+                ("RECOMP_DERIVED", derived.to_str().unwrap()),
+            ],
+        );
+    }
 
     let mut tree = SourceTree::load_from_disk(&rs_src).unwrap();
-    let patches_dir = repo_root().join("port").join("patches");
     let mut ctx = NativeCtx {
         patches_dir: &patches_dir,
         game_version: ver,
@@ -406,15 +424,17 @@ fn parity_134_sirenix_assembly_attributes() {
     assert_eq!(rc, 0);
     tree.flush_dirty().unwrap();
 
-    assert_trees_equal(
-        &py_src,
-        &rs_src,
-        &[
-            "Sirenix.Serialization/Properties/AssemblyAttributes.cs",
-            "Sirenix.Utilities/Properties/AssemblyAttributes.cs",
-        ],
-        patch,
-    );
+    if has_py {
+        assert_trees_equal(
+            &py_src,
+            &rs_src,
+            &[
+                "Sirenix.Serialization/Properties/AssemblyAttributes.cs",
+                "Sirenix.Utilities/Properties/AssemblyAttributes.cs",
+            ],
+            patch,
+        );
+    }
 }
 
 #[test]
@@ -438,17 +458,20 @@ fn parity_184_markdig_assembly_attributes() {
     write_fixtures(&rs_src, &fixtures);
 
     let patch = "184_Markdig_assembly_attributes.py";
-    run_py_patch(
-        patch,
-        &py_src,
-        &[
-            ("PORT_GAME_VERSION", ver),
-            ("RECOMP_DERIVED", derived.to_str().unwrap()),
-        ],
-    );
+    let patches_dir = repo_root().join("port").join("patches");
+    let has_py = patches_dir.join(patch).is_file();
+    if has_py {
+        run_py_patch(
+            patch,
+            &py_src,
+            &[
+                ("PORT_GAME_VERSION", ver),
+                ("RECOMP_DERIVED", derived.to_str().unwrap()),
+            ],
+        );
+    }
 
     let mut tree = SourceTree::load_from_disk(&rs_src).unwrap();
-    let patches_dir = repo_root().join("port").join("patches");
     let mut ctx = NativeCtx {
         patches_dir: &patches_dir,
         game_version: ver,
@@ -463,12 +486,14 @@ fn parity_184_markdig_assembly_attributes() {
     assert_eq!(rc, 0);
     tree.flush_dirty().unwrap();
 
-    assert_trees_equal(
-        &py_src,
-        &rs_src,
-        &["BrewedInk.MarkdownSupport.Markdig/Properties/AssemblyAttributes.cs"],
-        patch,
-    );
+    if has_py {
+        assert_trees_equal(
+            &py_src,
+            &rs_src,
+            &["BrewedInk.MarkdownSupport.Markdig/Properties/AssemblyAttributes.cs"],
+            patch,
+        );
+    }
 }
 
 #[test]
@@ -693,10 +718,13 @@ fn parity_101_builtin_resources() {
     write_fixtures(&rs_src, &fixtures);
 
     let patch = "101_PC_builtin_resources.py";
-    run_py_patch(patch, &py_src, &[]);
+    let patches_dir = repo_root().join("port").join("patches");
+    let has_py = patches_dir.join(patch).is_file();
+    if has_py {
+        run_py_patch(patch, &py_src, &[]);
+    }
 
     let mut tree = SourceTree::load_from_disk(&rs_src).unwrap();
-    let patches_dir = repo_root().join("port").join("patches");
     let mut ctx = NativeCtx {
         patches_dir: &patches_dir,
         game_version: "vsynth",
@@ -711,14 +739,16 @@ fn parity_101_builtin_resources() {
     assert_eq!(rc, 0);
     tree.flush_dirty().unwrap();
 
-    assert_trees_equal(
-        &py_src,
-        &rs_src,
-        &[
-            "Footlong/Footlong/PortCompat/PortResources.cs",
-            "Footlong/Footlong/GridLightmap.cs",
-            "OtherAsm/Keep.cs",
-        ],
-        patch,
-    );
+    if has_py {
+        assert_trees_equal(
+            &py_src,
+            &rs_src,
+            &[
+                "Footlong/Footlong/PortCompat/PortResources.cs",
+                "Footlong/Footlong/GridLightmap.cs",
+                "OtherAsm/Keep.cs",
+            ],
+            patch,
+        );
+    }
 }

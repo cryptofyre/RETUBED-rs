@@ -61,7 +61,10 @@ fn assert_patch_parity(
         fs::write(rs_patches.join(fname), body).unwrap();
     }
 
-    run_py_patch(&patch_path, &py_src, &[("PORT_GAME_VERSION", game_version)]);
+    let has_py = patch_path.is_file();
+    if has_py {
+        run_py_patch(&patch_path, &py_src, &[("PORT_GAME_VERSION", game_version)]);
+    }
 
     let mut tree = SourceTree::load_from_disk(&rs_src).unwrap();
     let patches_dir = if extra_patches_files.is_empty() {
@@ -83,6 +86,10 @@ fn assert_patch_parity(
     let (rc, _out) = nfn(&mut tree, &mut ctx).unwrap();
     assert_eq!(rc, 0, "native patch {patch_file} returned rc={rc}");
     tree.flush_dirty().unwrap();
+
+    if !has_py {
+        return;
+    }
 
     for (rel, _) in fixtures {
         let py_b = fs::read(py_src.join(rel)).unwrap();

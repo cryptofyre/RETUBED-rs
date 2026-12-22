@@ -62,7 +62,8 @@ RETUBED-rs/
 │   └── retubed-gui            # Native `egui`/`eframe` desktop launcher (`RETUBED.exe`)
 ├── installer/                 # Inno Setup 6 builder (`build_setup.py`, `retubed.iss`, `retubed.ico`)
 ├── runtime/                   # Runtime support files (data JSONs, Python launcher/mod/headset helpers, ILPP stubs)
-├── port/                      # Patch reference scripts, Unity runtime kit (`PortTest.Game`), `REPAIRS.md`
+├── port/                      # `PortTest.Game` runtime sources, patch data/C# files, content/FMOD helpers, `REPAIRS.md`
+├── VERSION                    # Release version used by `installer/build_setup.py` and GitHub Releases
 ├── docs/                      # Guides and architecture documentation
 └── LICENSES/                  # Third-party license texts
 ```
@@ -87,7 +88,16 @@ python installer/build_setup.py --fetch-release
 
 # Or reuse a local release zip/folder (omit Burst with --no-burst)
 python installer/build_setup.py --release-dir <RETUBED-v0.2.20-Windows-x64.zip> --version 0.2.20
+
+# Sign binaries and emit portable zip, RETUBED-update.json, and SHA256SUMS.txt
+python installer/build_setup.py --fetch-release --sign --build-zip
 ```
+
+### Signed releases
+
+Updating `VERSION` and pushing to `main` triggers [.github/workflows/release.yml](.github/workflows/release.yml). The workflow runs `cargo test`, builds and signs `RETUBED.exe`, `retubed-recomp.exe`, and the Setup installer with Azure Artifact Signing (`dotnet tool sign`), verifies Authenticode signatures, packages the portable zip and `RETUBED-update.json`, and publishes a GitHub Release tagged `v<version>`. You can also trigger it manually via `workflow_dispatch` with `dry_run` enabled to test an unsigned build first.
+
+Required repository secrets: `ARTIFACT_SIGNING_ENDPOINT`, `ARTIFACT_SIGNING_ACCOUNT`, `ARTIFACT_SIGNING_PROFILE`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, and `AZURE_CLIENT_SECRET`.
 
 ### Recompiler CLI
 
