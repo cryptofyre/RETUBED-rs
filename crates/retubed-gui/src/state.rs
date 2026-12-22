@@ -73,7 +73,7 @@ impl StageState {
             Self::Running { fraction, detail } => match (fraction, detail.is_empty()) {
                 (Some(f), true) => format!("{}%", (f.clamp(0.0, 1.0) * 100.0).round() as i32),
                 (Some(f), false) => {
-                    format!("{}% — {detail}", (f.clamp(0.0, 1.0) * 100.0).round() as i32)
+                    format!("{}% · {detail}", (f.clamp(0.0, 1.0) * 100.0).round() as i32)
                 }
                 (None, false) => detail.clone(),
                 (None, true) => "running".into(),

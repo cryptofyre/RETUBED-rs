@@ -1764,7 +1764,7 @@ impl RetubedApp {
                     btns.insert(
                         0,
                         MsgBtn {
-                            text: "Play (Safe Graphics)".into(),
+                            text: "Play (safe graphics)".into(),
                             primary: true,
                             action: MsgAction::PlaySafeGraphics,
                         },
@@ -1793,11 +1793,11 @@ impl RetubedApp {
                 self.screen = Screen::Message(MessageState::simple(
                     "The game closed unexpectedly",
                     format!(
-                        "Custom graphics settings are active ({summary}), which may have exceeded GPU memory or display support. Try Safe Graphics or reset to Quest defaults — your saves will not be touched."
+                        "Custom graphics settings ({summary}) may have exceeded GPU memory or display support. Start in safe graphics or reset to Quest defaults."
                     ),
                     vec![
                         MsgBtn {
-                            text: "Play (Safe Graphics)".into(),
+                            text: "Play (safe graphics)".into(),
                             primary: true,
                             action: MsgAction::PlaySafeGraphics,
                         },
@@ -2966,11 +2966,11 @@ impl RetubedApp {
                 });
         }
         let warn_msg = if self.settings_view.doc.corrupt_error.is_some() {
-            Some("recomp_settings.json could not be read — reset graphics to recover safely.")
+            Some("Settings file could not be read. Reset graphics to restore defaults.")
         } else if self.settings_view.doc.has_pending_boot_crash() {
-            Some("Last start did not finish with custom graphics — try Safe Graphics or reset.")
+            Some("Last launch did not finish cleanly with custom graphics. Try safe graphics or reset.")
         } else if matches!(self.settings_view.doc.settings.gpu_risk(), GpuRisk::Extreme(_)) {
-            Some("Very high GPU/VRAM graphics settings active — may fail to start.")
+            Some("High GPU/VRAM graphics settings are active and may fail to start.")
         } else {
             None
         };
@@ -3009,7 +3009,7 @@ impl RetubedApp {
         let items: [(&str, &str); 5] = [
             ("Normal start", if self.start_range { "" } else { "Current" }),
             ("Start in the Range", if self.start_range { "Current" } else { "" }),
-            ("Play (Safe Graphics)", "Quest defaults"),
+            ("Play (safe graphics)", "Quest defaults"),
             ("Play without a headset", ""),
             ("Play (Debug)", "Shift"),
         ];
@@ -3154,7 +3154,7 @@ impl RetubedApp {
         let gfx_meta = format!("· {}", self.settings_view.doc.settings.graphics_summary());
         let gfx_dirty = !self.settings_view.doc.settings.graphics_are_default()
             || self.settings_view.doc.corrupt_error.is_some();
-        theme::list_row(ui, "Graphics & Recomp", &gfx_meta, |ui| {
+        theme::list_row(ui, "Graphics & recomp", &gfx_meta, |ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
             if theme::small_button(ui, "Open", true, false).clicked() {
                 self.settings_view.open(&self.env);
@@ -3191,7 +3191,7 @@ impl RetubedApp {
         let ctx = ui.ctx().clone();
         ui.horizontal(|ui| {
             ui.label(
-                RichText::new("Custom Rust Build")
+                RichText::new("Custom Rust build")
                     .font(theme::font_semibold(22.0))
                     .color(theme::INK),
             );
@@ -3202,14 +3202,14 @@ impl RetubedApp {
                         self.route(&ctx);
                     }
                 }
-                if theme::small_button(ui, "Game Settings", true, false).clicked() {
+                if theme::small_button(ui, "Game settings", true, false).clicked() {
                     self.settings_view.open(&self.env);
                     self.screen = Screen::Settings;
                 }
             });
         });
         ui.label(
-            RichText::new("Direct native Rust converter (retubed-pipeline) for developers and offline builds.")
+            RichText::new("Direct Rust converter for developers and offline builds.")
                 .font(theme::font_regular(12.0))
                 .color(theme::DIM),
         );
@@ -3239,7 +3239,7 @@ impl RetubedApp {
                                 }
                                 custom_path_row(ui, "Base data", &mut self.custom.base_hdog_path, "footlong.base.hdog", false);
                                 custom_path_row(ui, "Pre-order DLC", &mut self.custom.preorder_hdog_path, "optional", false);
-                                custom_path_row(ui, "Empty Player", &mut self.custom.empty_player_path, "recomp_empty_player.json dir", true);
+                                custom_path_row(ui, "Empty player", &mut self.custom.empty_player_path, "recomp_empty_player.json dir", true);
                                 custom_path_row(ui, "Tools JSON", &mut self.custom.tools_json_path, "tools.json", false);
                                 if custom_path_row(ui, "Work dir", &mut self.custom.work_dir, "cache/work", true) {
                                     self.refresh_custom_preflight();

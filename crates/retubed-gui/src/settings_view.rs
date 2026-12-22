@@ -62,7 +62,14 @@ impl Default for SettingsViewState {
 impl SettingsViewState {
     pub fn open(&mut self, env: &LaunchEnv) {
         self.confirm_reset_all = false;
-        self.reload(env);
+        self.doc = RecompSettingsDoc::load(env);
+        if let Some(ref err) = self.doc.corrupt_error {
+            self.status = err.clone();
+            self.status_kind = StatusKind::Error;
+        } else {
+            self.status.clear();
+            self.status_kind = StatusKind::Neutral;
+        }
     }
 
     pub fn reload(&mut self, env: &LaunchEnv) {
@@ -70,11 +77,8 @@ impl SettingsViewState {
         if let Some(ref err) = self.doc.corrupt_error {
             self.status = err.clone();
             self.status_kind = StatusKind::Error;
-        } else if self.doc.exists {
-            self.status = "Loaded recomp_settings.json.".into();
-            self.status_kind = StatusKind::Neutral;
         } else {
-            self.status = "Using default settings (file will be created on change).".into();
+            self.status = "Reloaded.".into();
             self.status_kind = StatusKind::Neutral;
         }
     }
@@ -82,7 +86,7 @@ impl SettingsViewState {
     fn save_after_change(&mut self) {
         match self.doc.save() {
             Ok(()) => {
-                self.status = "Saved — applies next launch.".into();
+                self.status = "Saved. Applies on next launch.".into();
                 self.status_kind = StatusKind::Saved;
             }
             Err(e) => {
@@ -103,7 +107,7 @@ impl SettingsViewState {
                 action = SettingsAction::Back;
             }
             ui.label(
-                RichText::new("Game Settings")
+                RichText::new("Game settings")
                     .font(theme::font_semibold(20.0))
                     .color(theme::INK),
             );
@@ -127,11 +131,9 @@ impl SettingsViewState {
             });
         });
         ui.label(
-            RichText::new(
-                "Edits recomp_settings.json only — your saves and Vault are never touched. Changes apply on next launch.",
-            )
-            .font(theme::font_regular(12.0))
-            .color(theme::DIM),
+            RichText::new("Changes apply on next launch.")
+                .font(theme::font_regular(12.0))
+                .color(theme::DIM),
         );
         ui.add_space(8.0);
 
@@ -149,7 +151,7 @@ impl SettingsViewState {
         if let Some(next) = theme::segmented(
             ui,
             "recomp_settings_tab",
-            &["Graphics", "Display & Spectator", "Haptics & Physics"],
+            &["Graphics", "Display & spectator", "Haptics & physics"],
             tab_idx,
         ) {
             self.confirm_reset_all = false;
@@ -199,14 +201,13 @@ impl SettingsViewState {
             let can_reset_gfx =
                 !self.doc.settings.graphics_are_default() || self.doc.corrupt_error.is_some();
             if theme::small_button(ui, "Reset graphics", can_reset_gfx, false)
-                .on_hover_text("Restore Quest graphics defaults. Your saves, Vault, and other settings are not touched.")
+                .on_hover_text("Restore Quest graphics defaults.")
                 .clicked()
             {
                 self.confirm_reset_all = false;
                 match self.doc.reset_graphics_and_save() {
                     Ok(()) => {
-                        self.status =
-                            "Graphics reset to Quest defaults — your saves were not touched.".into();
+                        self.status = "Graphics reset to Quest defaults.".into();
                         self.status_kind = StatusKind::Saved;
                     }
                     Err(e) => {
@@ -229,8 +230,7 @@ impl SettingsViewState {
                     self.confirm_reset_all = false;
                     match self.doc.reset_all_and_save() {
                         Ok(()) => {
-                            self.status =
-                                "All RETUBED settings reset — your saves were not touched.".into();
+                            self.status = "All settings reset to defaults.".into();
                             self.status_kind = StatusKind::Saved;
                         }
                         Err(e) => {
@@ -249,7 +249,7 @@ impl SettingsViewState {
                 false,
                 theme::DANGER_SOFT,
             )
-            .on_hover_text("Reset recomp_settings.json to defaults. Your saves and Vault are never touched.")
+            .on_hover_text("Reset all settings on these tabs to defaults.")
             .clicked()
             {
                 self.confirm_reset_all = true;
@@ -279,14 +279,11 @@ impl SettingsViewState {
     fn render_warning_banner(&mut self, ui: &mut Ui, game_built: bool) -> Option<SettingsAction> {
         let pending_crash = self.doc.has_pending_boot_crash();
         let (severe, msg) = if let Some(ref err) = self.doc.corrupt_error {
-            (
-                true,
-                format!("{err} Reset graphics to recover without touching your saves."),
-            )
+            (true, format!("{err} Reset graphics to restore defaults."))
         } else if pending_crash {
             (
                 true,
-                "The previous start did not finish cleanly with custom graphics settings. Reset graphics or launch in Safe Graphics mode — your saves are safe.".to_string(),
+                "The previous launch did not finish cleanly with custom graphics settings. Reset graphics or start in safe graphics mode.".to_string(),
             )
         } else {
             match self.doc.settings.gpu_risk() {
@@ -328,8 +325,7 @@ impl SettingsViewState {
                         match self.doc.reset_safe_recovery_and_save() {
                             Ok(()) => {
                                 self.status =
-                                    "Safe Quest defaults & Borderless restored — your saves were not touched."
-                                        .into();
+                                    "Quest graphics defaults and borderless mode restored.".into();
                                 self.status_kind = StatusKind::Saved;
                             }
                             Err(e) => {
@@ -339,7 +335,7 @@ impl SettingsViewState {
                         }
                     }
                     if game_built
-                        && theme::small_button(ui, "Play (Safe Graphics)", true, false).clicked()
+                        && theme::small_button(ui, "Play (safe graphics)", true, false).clicked()
                     {
                         out = Some(SettingsAction::PlaySafeGraphics);
                     }
@@ -353,8 +349,8 @@ impl SettingsViewState {
         let mut changed = false;
         let s = &mut self.doc.settings;
 
-        theme::list_heading(ui, "Core Quality", "", None);
-        theme::list_row(ui, "Render Scale", "", |ui| {
+        theme::list_heading(ui, "Core quality", "", None);
+        theme::list_row(ui, "Render scale", "", |ui| {
             let idx = index_of_f32(RENDER_SCALES, s.render_scale, 1);
             let step = theme::stepper(
                 ui,
@@ -371,7 +367,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Anti-Aliasing", "", |ui| {
+        theme::list_row(ui, "Anti-aliasing", "", |ui| {
             let idx = index_of_i32(MSAA_OPTIONS, s.msaa, 1);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_msaa", MSAA_LABELS, idx, true)
@@ -380,7 +376,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Texture Quality", "world textures", |ui| {
+        theme::list_row(ui, "Texture quality", "world textures", |ui| {
             let idx = (s.texture_quality as usize).min(TEXTURE_QUALITY_LABELS.len() - 1);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_tex_qual", TEXTURE_QUALITY_LABELS, idx, true)
@@ -390,7 +386,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "LOD Distance", "", |ui| {
+        theme::list_row(ui, "LOD distance", "", |ui| {
             let idx = index_of_f32(LOD_SCALES, s.lod_bias_scale, 0);
             let step = theme::stepper(
                 ui,
@@ -407,7 +403,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Anisotropic Filtering", "", |ui| {
+        theme::list_row(ui, "Anisotropic filtering", "", |ui| {
             let idx = (s.anisotropic as usize).min(1);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_aniso", ANISOTROPIC_LABELS, idx, true)
@@ -416,7 +412,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Foveated Rendering", "", |ui| {
+        theme::list_row(ui, "Foveated rendering", "", |ui| {
             let idx = (s.foveation as usize).min(FOVEATION_LABELS.len() - 1);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_foveation", FOVEATION_LABELS, idx, true)
@@ -425,7 +421,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Foveation Follows Eyes", "", |ui| {
+        theme::list_row(ui, "Foveation follows eyes", "", |ui| {
             let enabled = s.foveation > 0;
             if theme::switch(ui, &mut s.foveation_eye_tracking, enabled).changed() {
                 changed = true;
@@ -434,7 +430,7 @@ impl SettingsViewState {
 
         ui.add_space(12.0);
         theme::list_heading(ui, "Advanced PCVR", "", None);
-        theme::list_row(ui, "HDR Precision", "", |ui| {
+        theme::list_row(ui, "HDR precision", "", |ui| {
             let idx = usize::from(s.hdr_64_bit);
             if let Some(next) = theme::segmented_compact(ui, "gs_hdr", HDR_LABELS, idx, true) {
                 s.hdr_64_bit = next == 1;
@@ -450,7 +446,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Mesh Detail", "", |ui| {
+        theme::list_row(ui, "Mesh detail", "", |ui| {
             let idx = index_of_f32(MESH_LOD_THRESHOLDS, s.mesh_lod_threshold, 0);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_mesh_lod", MESH_LOD_LABELS, idx, true)
@@ -459,7 +455,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Per-Object Lights", "", |ui| {
+        theme::list_row(ui, "Per-object lights", "", |ui| {
             let idx = index_of_i32(ADDITIONAL_LIGHT_OPTIONS, s.max_additional_lights, 0);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_lights", ADDITIONAL_LIGHT_LABELS, idx, true)
@@ -468,12 +464,12 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Soft Particles", "", |ui| {
+        theme::list_row(ui, "Soft particles", "", |ui| {
             if theme::switch(ui, &mut s.soft_particles, true).changed() {
                 changed = true;
             }
         });
-        theme::list_row(ui, "RT Reflections", "", |ui| {
+        theme::list_row(ui, "RT reflections", "", |ui| {
             if theme::switch(ui, &mut s.realtime_reflection_probes, true).changed() {
                 changed = true;
             }
@@ -487,7 +483,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Muzzle Light", "", |ui| {
+        theme::list_row(ui, "Muzzle light", "", |ui| {
             let idx = (s.muzzle_lighting_mode as usize).min(MUZZLE_LIGHTING_LABELS.len() - 1);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_muzzle_light", MUZZLE_LIGHTING_LABELS, idx, true)
@@ -504,8 +500,8 @@ impl SettingsViewState {
         let mut changed = false;
         let s = &mut self.doc.settings;
 
-        theme::list_heading(ui, "Desktop Window", "", None);
-        theme::list_row(ui, "Window Mode", "", |ui| {
+        theme::list_heading(ui, "Desktop window", "", None);
+        theme::list_row(ui, "Window mode", "", |ui| {
             let idx = (s.window_mode as usize).min(WINDOW_MODE_LABELS.len() - 1);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_win_mode", WINDOW_MODE_LABELS, idx, true)
@@ -514,7 +510,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Mirror Eye", "", |ui| {
+        theme::list_row(ui, "Mirror eye", "", |ui| {
             let idx = match s.mirror_eye {
                 0 => 1,
                 1 => 2,
@@ -538,15 +534,15 @@ impl SettingsViewState {
         });
 
         ui.add_space(12.0);
-        theme::list_heading(ui, "Spectator Camera", "", None);
-        theme::list_row(ui, "Spectator Camera", "", |ui| {
+        theme::list_heading(ui, "Spectator camera", "", None);
+        theme::list_row(ui, "Spectator camera", "", |ui| {
             if theme::switch(ui, &mut s.spectator, true).changed() {
                 changed = true;
             }
         });
 
         let spec = s.spectator;
-        theme::list_row(ui, "Render Resolution", "", |ui| {
+        theme::list_row(ui, "Render resolution", "", |ui| {
             let idx = index_of_i32(SPECTATOR_RESOLUTION_OPTIONS, s.spectator_resolution, 1);
             let step = theme::stepper(
                 ui,
@@ -574,7 +570,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Frame Cap", "", |ui| {
+        theme::list_row(ui, "Frame cap", "", |ui| {
             let idx = index_of_i32(FRAME_CAP_OPTIONS, s.spectator_frame_cap, 1);
             let step = theme::stepper(
                 ui,
@@ -638,7 +634,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Barrel Strength", "", |ui| {
+        theme::list_row(ui, "Barrel strength", "", |ui| {
             let enabled = spec && s.lens == 1;
             let lbl = format!("{:.0}", s.barrel_strength);
             let step = theme::stepper(
@@ -656,7 +652,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Motion Blur", "", |ui| {
+        theme::list_row(ui, "Motion blur", "", |ui| {
             let idx = (s.motion_blur_level as usize).min(MOTION_BLUR_LABELS.len() - 1);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_mb", MOTION_BLUR_LABELS, idx, spec)
@@ -665,7 +661,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Camera Shake", "", |ui| {
+        theme::list_row(ui, "Camera shake", "", |ui| {
             let idx = (s.camera_shake_level as usize).min(CAMERA_SHAKE_LABELS.len() - 1);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_shake", CAMERA_SHAKE_LABELS, idx, spec)
@@ -679,22 +675,22 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Chromatic Aberration", "", |ui| {
+        theme::list_row(ui, "Chromatic aberration", "", |ui| {
             if theme::switch(ui, &mut s.chromatic_aberration, spec).changed() {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Film Grain", "", |ui| {
+        theme::list_row(ui, "Film grain", "", |ui| {
             if theme::switch(ui, &mut s.film_grain, spec).changed() {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Depth of Field", "", |ui| {
+        theme::list_row(ui, "Depth of field", "", |ui| {
             if theme::switch(ui, &mut s.depth_of_field, spec).changed() {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Screen Effects", "", |ui| {
+        theme::list_row(ui, "Screen effects", "", |ui| {
             if theme::switch(ui, &mut s.screen_effects, spec).changed() {
                 changed = true;
             }
@@ -707,18 +703,18 @@ impl SettingsViewState {
         let mut changed = false;
         let s = &mut self.doc.settings;
 
-        theme::list_heading(ui, "Haptics & Input", "", None);
-        theme::list_row(ui, "Weapon Haptics", "", |ui| {
+        theme::list_heading(ui, "Haptics & input", "", None);
+        theme::list_row(ui, "Weapon haptics", "", |ui| {
             if theme::switch(ui, &mut s.mechanical_haptics, true).changed() {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Trigger Clicks", "", |ui| {
+        theme::list_row(ui, "Trigger clicks", "", |ui| {
             if theme::switch(ui, &mut s.trigger_clicks, true).changed() {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Haptic Strength", "", |ui| {
+        theme::list_row(ui, "Haptic strength", "", |ui| {
             let lbl = format!("{:.0}%", s.haptic_gain);
             let step = theme::stepper(
                 ui,
@@ -735,7 +731,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Haptic Mode", "", |ui| {
+        theme::list_row(ui, "Haptic mode", "", |ui| {
             let idx = (s.haptic_render_mode as usize).min(HAPTIC_RENDER_MODE_LABELS.len() - 1);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_haptic_mode", HAPTIC_RENDER_MODE_LABELS, idx, true)
@@ -744,7 +740,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Haptic Rate", "", |ui| {
+        theme::list_row(ui, "Haptic rate", "", |ui| {
             let idx = (s.haptic_update_mode as usize).min(HAPTIC_UPDATE_MODE_LABELS.len() - 1);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_haptic_rate", HAPTIC_UPDATE_MODE_LABELS, idx, true)
@@ -753,7 +749,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Finger Tracking", "", |ui| {
+        theme::list_row(ui, "Finger tracking", "", |ui| {
             let idx = (s.finger_tracking as usize).min(FINGER_TRACKING_LABELS.len() - 1);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_fingers", FINGER_TRACKING_LABELS, idx, true)
@@ -765,7 +761,7 @@ impl SettingsViewState {
 
         ui.add_space(12.0);
         theme::list_heading(ui, "Physics", "", None);
-        theme::list_row(ui, "Physics Rate", "", |ui| {
+        theme::list_row(ui, "Physics rate", "", |ui| {
             let idx = index_of_i32(PHYSICS_RATE_CAP_OPTIONS, s.physics_rate_cap, 0);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_phys_rate", PHYSICS_RATE_CAP_LABELS, idx, true)
@@ -774,7 +770,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Physics Quality", "", |ui| {
+        theme::list_row(ui, "Physics quality", "", |ui| {
             let idx = (s.physics_solver_quality as usize).min(PHYSICS_QUALITY_LABELS.len() - 1);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_phys_qual", PHYSICS_QUALITY_LABELS, idx, true)
@@ -783,7 +779,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Prop Carry", "", |ui| {
+        theme::list_row(ui, "Prop carry", "", |ui| {
             let idx = (s.prop_carry_mode as usize).min(PROP_CARRY_LABELS.len() - 1);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_prop_carry", PROP_CARRY_LABELS, idx, true)
@@ -792,7 +788,7 @@ impl SettingsViewState {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Contact Handling", "", |ui| {
+        theme::list_row(ui, "Contact handling", "", |ui| {
             let idx = (s.contact_compliance_mode as usize).min(CONTACT_COMPLIANCE_LABELS.len() - 1);
             if let Some(next) = theme::segmented_compact(
                 ui,
@@ -807,13 +803,13 @@ impl SettingsViewState {
         });
 
         ui.add_space(12.0);
-        theme::list_heading(ui, "Performance & Loading", "", None);
-        theme::list_row(ui, "Fast Loading", "", |ui| {
+        theme::list_heading(ui, "Performance & loading", "", None);
+        theme::list_row(ui, "Fast loading", "", |ui| {
             if theme::switch(ui, &mut s.fast_loading, true).changed() {
                 changed = true;
             }
         });
-        theme::list_row(ui, "Job Workers", "", |ui| {
+        theme::list_row(ui, "Job workers", "", |ui| {
             let idx = index_of_i32(JOB_WORKER_OPTIONS, s.job_worker_count, 0);
             if let Some(next) =
                 theme::segmented_compact(ui, "gs_job_workers", JOB_WORKER_LABELS, idx, true)

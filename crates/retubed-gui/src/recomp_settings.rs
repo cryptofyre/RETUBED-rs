@@ -41,7 +41,7 @@ pub const ADDITIONAL_LIGHT_LABELS: &[&str] = &["Quest 4", "6", "8"];
 pub const WEAPON_VFX_LABELS: &[&str] = &["Off", "Standard", "Rich"];
 pub const MUZZLE_LIGHTING_LABELS: &[&str] = &["Off", "Standard", "High"];
 
-pub const WINDOW_MODE_LABELS: &[&str] = &["Full Screen", "Borderless", "Windowed"];
+pub const WINDOW_MODE_LABELS: &[&str] = &["Full screen", "Borderless", "Windowed"];
 pub const MIRROR_EYE_LABELS: &[&str] = &["Default", "Left", "Right"];
 pub const EYE_LABELS: &[&str] = &["Left", "Centered", "Right"];
 pub const LENS_LABELS: &[&str] = &["Rectilinear", "Barrel"];
@@ -344,11 +344,11 @@ impl RecompSettings {
         let load = self.estimated_framebuffer_load();
         if load >= 4.0 {
             GpuRisk::Extreme(format!(
-                "Very high GPU / VRAM load (~{load:.1}x Quest framebuffer). May freeze or crash on boot if your GPU runs out of memory."
+                "High GPU and VRAM load (~{load:.1}x Quest framebuffer). May fail to start if GPU memory runs out."
             ))
         } else if load >= 2.5 || self.lod_bias_scale >= 4.0 || self.realtime_reflection_probes {
             GpuRisk::High(
-                "High GPU load — if the game stutters or fails to start, use Reset graphics or Play (Safe Graphics)."
+                "High GPU load. If the game stutters or fails to start, reset graphics or use safe graphics."
                     .to_string(),
             )
         } else {
@@ -665,7 +665,7 @@ impl RecompSettingsDoc {
                     dir,
                     path,
                     exists: true,
-                    corrupt_error: Some("recomp_settings.json is not a JSON object.".into()),
+                    corrupt_error: Some("Settings file is not a valid JSON object.".into()),
                 },
                 Err(e) => Self {
                     raw: Map::new(),
@@ -673,7 +673,7 @@ impl RecompSettingsDoc {
                     dir,
                     path,
                     exists: true,
-                    corrupt_error: Some(format!("recomp_settings.json could not be parsed: {e}")),
+                    corrupt_error: Some(format!("Settings file could not be parsed: {e}")),
                 },
             },
             Err(e) => Self {
@@ -682,7 +682,7 @@ impl RecompSettingsDoc {
                 dir,
                 path,
                 exists: true,
-                corrupt_error: Some(format!("recomp_settings.json could not be read: {e}")),
+                corrupt_error: Some(format!("Settings file could not be read: {e}")),
             },
         }
     }

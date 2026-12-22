@@ -89,24 +89,21 @@ def build_rust_binaries():
 def write_standalone_readme(top, version):
     example_dir = 'C:' + '\\RETUBED'
     lines = [
-        f'RETUBED {version} (Native Rust Overlay Edition)',
+        f'RETUBED {version} (Rust overlay)',
         '',
-        'What is included:',
-        '- RETUBED.exe                 Native Rust desktop launcher & guided setup window',
-        '- app/retubed-recomp.exe      Native Rust recompiler & 318/318 patch runner',
-        '- app/converter/              Updated conversion scripts, patches, and Unity test kit',
+        'Included files:',
+        '- RETUBED.exe                 Rust desktop launcher and setup window',
+        '- app/retubed-recomp.exe      Rust recompiler and patch runner (318 patches)',
+        '- app/converter/              Conversion scripts, patches, and Unity test kit',
         '',
-        'How to install / upgrade:',
-        f'- Upgrade an existing RETUBED release: install directly into your existing release folder (for example {example_dir}).',
-        '  The installer preserves release.json and automatically refreshes RELEASE_FILES.tsv.',
-        '- Build a standalone all-in-one installer from an official RETUBED release zip or folder:',
+        'Installing or upgrading:',
+        f'- To upgrade an existing release, install into your existing folder (for example {example_dir}).',
+        '  The installer keeps release.json and refreshes RELEASE_FILES.tsv.',
+        '- To build an all-in-one installer from a release zip or folder:',
         '  python installer/build_setup.py --release-dir <RETUBED-v0.2.20-Windows-x64.zip>',
         '',
-        'Your saves are preserved on uninstall under your Windows user profile:',
-        '  %USERPROFILE%\\AppData\\LocalLow\\RETUBED\\RETUBED',
-        '',
         'Project page: https://github.com/cryptofyre/RETUBED-rs',
-        'License and third-party notices are in app\\LICENSE and app\\NOTICE.md.',
+        'License and third-party notices: app\\LICENSE and app\\NOTICE.md.',
     ]
     with open(os.path.join(top, 'README.txt'), 'w', encoding='utf-8', newline='\r\n') as f:
         f.write('\n'.join(lines) + '\n')
