@@ -1,0 +1,23 @@
+[package]
+name = "retubed-patch"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+base64.workspace = true
+fancy-regex.workspace = true
+hex.workspace = true
+rayon.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+walkdir.workspace = true
+retubed-core.workspace = true
+retubed-compile.workspace = true
+retubed-formats.workspace = true
+tempfile.workspace = true
+
+[dev-dependencies]

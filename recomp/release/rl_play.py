@@ -336,7 +336,8 @@ GAME_FLAGS = {'-no-muzzle-flash': 'the muzzle flash light stays off for this sta
               '-pc-light-limits': "URP's desktop light limits for this start, as before the light limits fix (port/REPAIRS.md #574)",
               '-muzzle-light-tiny': 'the muzzle flash light comes on with a range of 0.01 m for this start (port/REPAIRS.md #573)',
               '-muzzle-light-dark': 'the muzzle flash light comes on with intensity 0.0001 for this start (port/REPAIRS.md #573)',
-              '-no-obs-capture': "OBS's Vulkan capture layer is kept out of the game for this start (DISABLE_VULKAN_OBS_CAPTURE=1)"}
+              '-no-obs-capture': "OBS's Vulkan capture layer is kept out of the game for this start (DISABLE_VULKAN_OBS_CAPTURE=1)",
+              '-pcvr-safe-graphics': 'starts with safe Quest graphics defaults and Borderless Windowed for this start (saved settings and saves untouched)'}
 
 
 def game_flags(argv):

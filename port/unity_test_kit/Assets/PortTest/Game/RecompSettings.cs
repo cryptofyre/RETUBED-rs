@@ -22,6 +22,9 @@ namespace PortTest
         public const int CurrentVersion = 1;
         public const float SmoothnessMin = 0f, SmoothnessMax = 100f;
         public const float FovMin = 50f, FovMax = 120f;
+        public const float HapticGainMin = 0f, HapticGainMax = 150f, HapticGainStep = 5f;
+        public static readonly int[] PhysicsRateCapOptions = { 0, 72, 90, 120 };
+        public static readonly int[] JobWorkerOptions = { 0, -1, 4, 6, 8, 12 };
 
         public enum Eye { Left = 0, Centered = 1, Right = 2 }
         public enum MirrorEye { Left = 0, Right = 1 }
@@ -71,6 +74,12 @@ namespace PortTest
         // the most often the spectator picture is rendered, frames per second; 0 = Unlimited (every headset frame)
         public static readonly int[] FrameCapOptions = { 30, 60, 72, 90, 120, 144, 0 };
         public int spectatorFrameCap = 60;         // the default (user, 2026-12-12; 120 before): lighter on the graphics card
+        // Spectator render resolution cap (vertical pixels; 0 = Native window resolution, never upscales above window height)
+        public static readonly int[] SpectatorResolutionOptions = { 720, 1080, 1440, 2160, 0 };
+        public int spectatorResolution = 1080;     // default 1080p so 4K/8K monitors do not render a full native spectator pass
+        // Spectator anti-aliasing: 1 = Off (fastest, skips MSAA resolve RT & blit), 2 = 2x MSAA, 0 = Match VR
+        public static readonly int[] SpectatorMsaaOptions = { 1, 2, 0 };
+        public int spectatorMsaa = 1;
         // VSync (RecompRuntime.ApplyVSync): the window is synchronized to the monitor when no headset paces the frames;
         // with a headset the spectator picture is rendered at most once per monitor refresh
         public bool vsync = true;
@@ -97,11 +106,31 @@ namespace PortTest
         // pictures turn out to be stored the other way up than the desktop's (the sharp spot then moves down when the eyes
         // look up); could not be checked without eye-tracking hardware
         public bool foveationFlipVertical = false;
+        // Additional shader-safe PCVR visual levers (RecompGraphics): defaults leave the build's values untouched
+        public bool hdr64Bit = false;                  // HDR color buffer precision: false = Quest (32-bit), true = 64-bit
+        public bool colorLut64 = false;                // Color grading LUT size: false = Quest (32), true = 64
+        public float meshLodThreshold = 1f;            // QualitySettings.meshLodThreshold: 1.0 = Quest, lower = sharper
+        public int maxAdditionalLights = 0;            // URP per-object additional lights: 0 = Quest (4), 6, or 8
+        public bool softParticles = false;             // QualitySettings.softParticles: false = Quest, true = On
+        public bool realtimeReflectionProbes = false;  // QualitySettings.realtimeReflectionProbes: false = Quest, true = On
 
-        // not on the page (recomp_settings.json only): finger tracking works by itself on a controller that senses the
-        // fingers. RecompFingers: 0 = off (the Quest hand), 1 = automatic (every hand the runtime gives joints for), 2 = only
+        // RETUBED Haptics & Input tab: finger tracking works by itself on a controller that senses the fingers.
+        // RecompFingers: 0 = off (the Quest hand), 1 = automatic (every hand the runtime gives joints for), 2 = only
         // hands holding an Index controller
         public int fingerTracking = 1;
+        public bool mechanicalHaptics = true;          // procedural weapon mechanical pulses (RecompMechanicalHaptics)
+        public bool triggerClicks = true;              // analog trigger wall & sear reset ticks (suppressed when PSVR2 triggers are active)
+        public float hapticGain = 100f;                // master haptic gain percent (0..150, default 100 = 1.0x)
+        public int hapticRenderMode = 0;               // RecompHapticClips.RenderMode: 0 Auto, 1 Amplitude, 2 Frequency, 3 PCM
+        public int hapticUpdateMode = 0;               // RecompHapticClips.UpdateMode: 0 Every Frame, 1 Hold
+        public int physicsRateCap = 0;                 // TimeManager.PortPhysicsRateCap (#580): 0 = Display Hz, 72, 90, 120
+        public int physicsSolverQuality = 1;           // RecompPhysics.SolverQuality: 0 Quest (6/1), 1 High (10/2), 2 Ultra (16/3)
+        public int propCarryMode = 1;                  // RecompPropCarry.CarryMode: 0 Off, 1 Balanced, 2 Strong
+        public int contactComplianceMode = 1;          // RecompContactCompliance.ComplianceMode: 0 Off, 1 Balanced, 2 Soft
+        public bool fastLoading = true;                // RecompLoadBooster: ramp upload/background threads during loads
+        public int jobWorkerCount = 0;                 // RecompLoadBooster: 0 Auto, -1 Physical, 4/6/8/12
+        public int weaponVfxMode = 1;                  // RecompWeaponVfx.VfxMode: 0 Off, 1 Standard, 2 Rich
+        public int muzzleLightingMode = 1;             // RecompMuzzleLighting.LightingMode: 0 Off, 1 Standard, 2 High
 
         // Recomp PSVR2 (experimental; the tab exists only while the PSVR2 Toolkit driver is connected, RecompPsvr2)
         public bool psvr2Triggers = true;          // adaptive triggers follow the held firearm's trigger
@@ -144,6 +173,17 @@ namespace PortTest
             fov = Mathf.Round(Mathf.Clamp(fov, FovMin, FovMax));
             if (eye < 0 || eye > 2) eye = (int)Eye.Right;
             if (fingerTracking < 0 || fingerTracking > 2) fingerTracking = 1;
+            if (float.IsNaN(hapticGain)) hapticGain = 100f;
+            hapticGain = Mathf.Round(Mathf.Clamp(hapticGain, HapticGainMin, HapticGainMax) / HapticGainStep) * HapticGainStep;
+            if (hapticRenderMode < 0 || hapticRenderMode > 3) hapticRenderMode = 0;
+            if (hapticUpdateMode < 0 || hapticUpdateMode > 1) hapticUpdateMode = 0;
+            if (Array.IndexOf(PhysicsRateCapOptions, physicsRateCap) < 0) physicsRateCap = 0;
+            if (physicsSolverQuality < 0 || physicsSolverQuality > 2) physicsSolverQuality = 1;
+            if (propCarryMode < 0 || propCarryMode > 2) propCarryMode = 1;
+            if (contactComplianceMode < 0 || contactComplianceMode > 2) contactComplianceMode = 1;
+            if (Array.IndexOf(JobWorkerOptions, jobWorkerCount) < 0) jobWorkerCount = 0;
+            if (weaponVfxMode < 0 || weaponVfxMode > 2) weaponVfxMode = 1;
+            if (muzzleLightingMode < 0 || muzzleLightingMode > 2) muzzleLightingMode = 1;
             if (float.IsNaN(psvr2TriggerStrength)) psvr2TriggerStrength = 75f;
             if (float.IsNaN(psvr2RumbleStrength)) psvr2RumbleStrength = 75f;
             psvr2TriggerStrength = Mathf.Round(Mathf.Clamp(psvr2TriggerStrength, 10f, 100f));
@@ -156,6 +196,8 @@ namespace PortTest
             if (float.IsNaN(barrelStrength)) barrelStrength = 5f;
             barrelStrength = Mathf.Round(Mathf.Clamp(barrelStrength, 0f, 100f));
             if (Array.IndexOf(FrameCapOptions, spectatorFrameCap) < 0) spectatorFrameCap = 60;
+            if (Array.IndexOf(SpectatorResolutionOptions, spectatorResolution) < 0) spectatorResolution = 1080;
+            if (Array.IndexOf(SpectatorMsaaOptions, spectatorMsaa) < 0) spectatorMsaa = 1;
             if (mirrorEye < -1 || mirrorEye > 1) mirrorEye = -1;
             if (windowMode < 0 || windowMode > 2) windowMode = (int)WindowMode.BorderlessWindowed;
             if (width < 0 || height < 0 || (width == 0) != (height == 0)) width = height = 0;
@@ -166,7 +208,25 @@ namespace PortTest
             if (msaa != 0 && msaa != 1 && msaa != 2 && msaa != 4 && msaa != 8) msaa = 0;
             if (anisotropic != 0 && anisotropic != 1) anisotropic = 0;
             if (textureQuality < 0 || textureQuality > 3) textureQuality = 0;
+            if (float.IsNaN(meshLodThreshold) || Array.FindIndex(RecompGraphics.MeshLodThresholds, x => Mathf.Approximately(x, meshLodThreshold)) < 0) meshLodThreshold = 1f;
+            if (maxAdditionalLights != 0 && maxAdditionalLights != 4 && maxAdditionalLights != 6 && maxAdditionalLights != 8) maxAdditionalLights = 0;
             version = CurrentVersion;
+        }
+
+        // Read-only peek safe at SubsystemRegistration (does not populate current or LoadedFromFile)
+        public static int PeekSavedHapticRenderMode()
+        {
+            try
+            {
+                string path = FilePath;
+                if (!File.Exists(path)) return 0;
+                var s = JsonUtility.FromJson<RecompSettings>(File.ReadAllText(path));
+                return s != null ? Mathf.Clamp(s.hapticRenderMode, 0, 3) : 0;
+            }
+            catch (Exception)
+            {
+                return 0;
+            }
         }
 
         public static RecompSettings Load(string path, out bool fromFile)
@@ -221,9 +281,19 @@ namespace PortTest
             textureQuality = d.textureQuality;
             foveation = d.foveation;
             foveationEyeTracking = d.foveationEyeTracking;
+            hdr64Bit = d.hdr64Bit;
+            colorLut64 = d.colorLut64;
+            meshLodThreshold = d.meshLodThreshold;
+            maxAdditionalLights = d.maxAdditionalLights;
+            softParticles = d.softParticles;
+            realtimeReflectionProbes = d.realtimeReflectionProbes;
+            weaponVfxMode = d.weaponVfxMode;
+            muzzleLightingMode = d.muzzleLightingMode;
         }
 
-        public bool GraphicsAreDefault => Mathf.Approximately(lodBiasScale, 1f) && renderScale == 0f && msaa == 0 && anisotropic == 0 && textureQuality == 0 && foveation == 0;
+        public bool GraphicsAreDefault =>
+            Mathf.Approximately(lodBiasScale, 1f) && renderScale == 0f && msaa == 0 && anisotropic == 0 && textureQuality == 0 && foveation == 0
+            && !hdr64Bit && !colorLut64 && Mathf.Approximately(meshLodThreshold, 1f) && maxAdditionalLights == 0 && !softParticles && !realtimeReflectionProbes;
 
         public bool SameAs(RecompSettings o) => o != null && JsonUtility.ToJson(this) == JsonUtility.ToJson(o);
 
@@ -251,8 +321,9 @@ namespace PortTest
         public static void SaveNow() => Current.Save(FilePath);
 
         public override string ToString() =>
-            $"spectator {spectator}, smoothness {smoothness}, fov {fov}, eye {(Eye)eye}, lens {(Lens)lens}{(lens == 1 ? $" {barrelStrength}" : "")}, fx mb {(MotionBlurMode)motionBlurMode} x{motionBlurStrength:0.#} bloom {bloom} ca {chromaticAberration} grain {filmGrain} dof {depthOfField} shake {(cameraShake ? (cameraShakeStrength >= 1.5f ? "High" : "Low") : "Off")} screen {screenEffects}, frame cap {(spectatorFrameCap > 0 ? spectatorFrameCap.ToString() : "unlimited")}, vsync {vsync}, mirrorEye {(mirrorEye < 0 ? "default" : ((MirrorEye)mirrorEye).ToString())}, " +
-            $"graphics lod x{lodBiasScale}, renderScale {(renderScale > 0f ? renderScale.ToString("0.##") : "Quest")}, msaa {(msaa > 0 ? msaa.ToString() : "Quest")}, aniso {(anisotropic == 1 ? "forced" : "Quest")}, textures {RecompGraphics.TextureQualityName(textureQuality)}, " +
+            $"spectator {spectator}, smoothness {smoothness}, fov {fov}, eye {(Eye)eye}, lens {(Lens)lens}{(lens == 1 ? $" {barrelStrength}" : "")}, fx mb {(MotionBlurMode)motionBlurMode} x{motionBlurStrength:0.#} bloom {bloom} ca {chromaticAberration} grain {filmGrain} dof {depthOfField} shake {(cameraShake ? (cameraShakeStrength >= 1.5f ? "High" : "Low") : "Off")} screen {screenEffects}, frame cap {(spectatorFrameCap > 0 ? spectatorFrameCap.ToString() : "unlimited")}, specRes {(spectatorResolution > 0 ? spectatorResolution + "p" : "native")}, specMsaa {(spectatorMsaa == 1 ? "Off" : spectatorMsaa == 2 ? "2x" : "VR")}, vsync {vsync}, mirrorEye {(mirrorEye < 0 ? "default" : ((MirrorEye)mirrorEye).ToString())}, " +
+            $"graphics lod x{lodBiasScale}, renderScale {(renderScale > 0f ? renderScale.ToString("0.##") : "Quest")}, msaa {(msaa > 0 ? msaa.ToString() : "Quest")}, aniso {(anisotropic == 1 ? "forced" : "Quest")}, textures {RecompGraphics.TextureQualityName(textureQuality)}, hdr64 {hdr64Bit}, lut64 {colorLut64}, meshLod {meshLodThreshold:0.##}, lights {(maxAdditionalLights > 0 ? maxAdditionalLights.ToString() : "Quest")}, softParticles {softParticles}, rtReflections {realtimeReflectionProbes}, " +
+            $"haptics mech {mechanicalHaptics} trig {triggerClicks} gain {hapticGain:0}% render {hapticRenderMode} update {hapticUpdateMode} fingers {fingerTracking} physCap {(physicsRateCap > 0 ? physicsRateCap + "Hz" : "display")} physQual {physicsSolverQuality} propCarry {propCarryMode} contactComp {contactComplianceMode} fastLoad {fastLoading} jobWorkers {jobWorkerCount} wpnVfx {weaponVfxMode} mzlLight {muzzleLightingMode}, " +
             $"window {(WindowMode)windowMode} {(width > 0 ? $"{width}x{height}" : "native")} @ {(refreshDenominator > 0 ? $"{(double)refreshNumerator / refreshDenominator:0.##} Hz" : "highest")}, windowed {windowedWidth}x{windowedHeight}";
     }
 }

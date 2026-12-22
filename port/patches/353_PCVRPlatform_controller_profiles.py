@@ -15,7 +15,7 @@ runtime that follows the definition needs no change for another controller. Meas
     (boot_vr5.log, #350); the Steam Frame model measures pitch -17.6 deg, and the studio's own DeckardPlatform (Steam
     Frame) pitches the grip 45 instead of 60 deg (15 deg). Method noise floor (Touch family): 8.3 mm, pitch 4.6 deg.
   => built-in corrections (Unity axes, left hand, right mirrored): Index Euler(-10, 0, 0) + (0, 0, 0.020); Vive wand
-     Euler(-9, 0, 0); every other profile identity. Identity -> the #350 arithmetic is untouched (Touch bit-identical).
+     Euler(-9, 0, 0); Steam Frame Euler(-17.5, 0, 0) + (0, 0.010, 0.028); every other profile identity. Identity -> the #350 arithmetic is untouched (Touch bit-identical).
 Overrides: <persistentDataPath>/recomp_controller_offsets.json or -pcvr-controller-offsets <file>,
 -pcvr-controller-offset "<key>=ex,ey,ez,px,py,pz;...", -pcvr-controller-profile <key>.
 """

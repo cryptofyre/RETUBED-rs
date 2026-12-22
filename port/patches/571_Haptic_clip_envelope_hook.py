@@ -66,7 +66,9 @@ s = s[:ms[0].end()] + (
     f'{i}{TAG}: the port clip player (PC without Meta\'s haptics runtime): plays a clip\'s envelope, false = not played\n'
     f'{i}public static Func<ScriptableObject, Player.Handedness, bool> PortClipPlayer;\n\n'
     f'{i}{TAG}: StopHaptics for the port clip player\n'
-    f'{i}public static Action PortStop;\n') + s[ms[0].end():]
+    f'{i}public static Action PortStop;\n\n'
+    f'{i}{TAG}: the port direct-impulse player (hand 0/1, amplitude, duration -> handled) for per-controller shaping and gain\n'
+    f'{i}public static Func<int, float, float, bool> PortImpulsePlayer;\n') + s[ms[0].end():]
 
 W = r'[A-Za-z_]\w*'
 edit(r'public void PlayHaptic\(string (?P<n>\w+), Controller (?P<c>\w+)\)', r'PlayHaptic\(0\.5f, 0\.05f, ControllerHands\(',
@@ -82,6 +84,14 @@ edit(r'public void PlayHaptic\(HapticClip (?P<n>\w+), Player\.Handedness (?P<h>\
      'PlayHaptic(HapticClip, Handedness) fallback pulse')
 edit(r'public void StopHaptics\(\)', r'PortTrace\?\.Invoke\("stop"\);', [f'PortStop?.Invoke(); {TAG}: the port clip player stops too'],
      'StopHaptics trace line', after=True)
+edit(r'public void PlayHaptic\(float (?P<a>\w+), float (?P<d>\w+), Player\.Handedness (?P<h>\w+)\)',
+     r'bool sent = xrDevice\.SendHapticImpulse\(0u, num, duration\);',
+     [f'if (PortImpulsePlayer != null && PortImpulsePlayer((handedness != Player.Handedness.Left) ? 1 : 0, num, duration)) {TAG}: per-controller scaling & gain',
+      '{',
+      '\tPortTrace?.Invoke($"impulse sent True amplitude {num} duration {duration} hand {handedness}");',
+      '\treturn;',
+      '}'],
+     'PlayHaptic(float, float, Handedness) PC impulse line')
 # the names the inserted lines use must be the method's own
 for sig, names in ((r'public void PlayHaptic\(string (\w+), Controller (\w+)\)', ('clipName', 'controller')),
                    (r'public void PlayHaptic\(FootlongHapticClip (\w+), Player\.Handedness (\w+)\)', ('clip', 'handedness')),

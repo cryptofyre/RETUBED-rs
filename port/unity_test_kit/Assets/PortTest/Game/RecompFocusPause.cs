@@ -5,18 +5,16 @@ using UnityEngine;
 
 namespace PortTest
 {
-    // The game pauses while the headset's own menu has the input, as on Quest.
-    //
-    // Quest build (MetaPlatform.InitializeAsync): OVRManager.InputFocusLost / VrFocusLost / HMDUnmounted -> Pause.PauseGame,
-    // InputFocusAcquired / VrFocusAcquired / HMDMounted -> Pause.UnpauseGame. The PC platform had no counterpart: with the
-    // SteamVR dashboard, the Steam Link menu or the Meta Link menu open the game kept running behind it.
-    // On PC the same fact is the OpenXR session state: FOCUSED (5) while the game has the input, VISIBLE (4) while a
-    // runtime menu has it. The base player's PortTest.OpenXR.PortHandTracking feature reports the state (an older base
-    // player does not have it: nothing happens then). One PauseGame per loss, one UnpauseGame when focus returns
-    // (Pause counts its callers).
+    // Automatic out-of-focus pausing is disabled by default on PC (#583) so desktop focus changes and SteamVR
+    // Desktop View / overlay visits do not pause gameplay. Pass -pcvr-focus-pause to opt back in (which also
+    // clears Footlong.Pause.PortIgnoreFocusPause). Manual PauseMenu.TogglePause() is unaffected.
+    // The OpenXR session state check stays active when TestState is set so -porttest-focuspause keeps working.
     public sealed class RecompFocusPause : MonoBehaviour
     {
         const int Visible = 4, Focused = 5;
+
+        /// <summary>True when -pcvr-focus-pause enables live OpenXR/desktop focus-loss pausing.</summary>
+        public static bool EnableRuntimeFocusPause { get; private set; }
 
         /// <summary>Test seam: the session state instead of the runtime's (null = the runtime's).</summary>
         public static Func<int> TestState;
@@ -32,6 +30,18 @@ namespace PortTest
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
+            EnableRuntimeFocusPause = Array.IndexOf(Environment.GetCommandLineArgs(), "-pcvr-focus-pause") >= 0;
+            if (EnableRuntimeFocusPause)
+            {
+                try
+                {
+                    typeof(Pause).GetField("PortIgnoreFocusPause", BindingFlags.Public | BindingFlags.Static)?.SetValue(null, false);
+                }
+                catch (Exception ex)
+                {
+                    Debug.Log("[Recomp] focus pause: could not re-enable desktop focus pause: " + ex.Message);
+                }
+            }
             try
             {
                 var t = Type.GetType("PortTest.OpenXR.PortHandTracking, PortTest.OpenXR");
@@ -49,7 +59,7 @@ namespace PortTest
 
         void Update()
         {
-            var source = TestState ?? runtimeState;
+            var source = TestState ?? (EnableRuntimeFocusPause ? runtimeState : null);
             if (source == null) return;
             int state = source();
             if (state == Focused)

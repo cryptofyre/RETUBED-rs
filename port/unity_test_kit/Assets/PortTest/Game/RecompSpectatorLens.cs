@@ -52,8 +52,12 @@ namespace PortTest
         // the showcase, so the magnified center is not upsampled, and (c) mipmapped (trilinear), so the compressed edges do
         // not alias. Rectilinear without the preview renders straight to the window as before (pipeline MSAA).
         public static float SupersampleOverride;
-        public const float LiveMaxSupersample = 1.41f;
+        public const float LiveMaxSupersample = 1.20f;
         RenderTexture resolved;
+        CommandBuffer resolveCmd;
+        bool sourceMips;
+        int meshGridX = -1, meshGridY = -1;
+        public bool SourceMips => sourceMips;
         public Mesh GridMesh { get; private set; }
         // the spectator renders into Source and the lens camera draws it to the window (Barrel, or the preview on)
         public bool BarrelActive => DisplayCamera != null && DisplayCamera.enabled;
@@ -86,22 +90,57 @@ namespace PortTest
             return new Vector2(x * f / aspect * 0.5f + 0.5f, y * f * 0.5f + 0.5f);
         }
 
+        // target spectator render size (never upscales above window or capture target)
+        public static Vector2Int TargetResolution(int windowW, int windowH, int maxHeight, bool captureOverride)
+        {
+            windowW = Mathf.Max(16, windowW);
+            windowH = Mathf.Max(16, windowH);
+            if (captureOverride || maxHeight <= 0 || windowH <= maxHeight)
+                return new Vector2Int(windowW, windowH);
+            float aspect = (float)windowW / windowH;
+            int rw = Mathf.Max(16, (Mathf.RoundToInt(maxHeight * aspect) + 1) & ~1);
+            return new Vector2Int(rw, maxHeight);
+        }
+
+        public static int EffectiveMsaa(RecompSettings s, Camera spectator, UniversalRenderPipelineAsset asset)
+        {
+            int vrMsaa = asset != null ? Mathf.Max(1, asset.msaaSampleCount) : 1;
+            if (s == null) return spectator != null && spectator.allowMSAA ? vrMsaa : 1;
+            switch (s.spectatorMsaa)
+            {
+                case 1: return 1;
+                case 2: return 2;
+                default: return vrMsaa;
+            }
+        }
+
+        public static float ComputeBarrelFactor(float k, float aspect, int targetH, float urpRenderScale, float supersampleOverride)
+        {
+            if (k <= 0f) return 1f;
+            float rc2 = aspect * aspect + 1f;
+            if (supersampleOverride > 0f)
+                return Mathf.Clamp(1f + k * rc2, 1f, Mathf.Max(1f, supersampleOverride));
+            if (targetH > 1440) return 1f;
+            float rs = urpRenderScale > 1f ? urpRenderScale : 1f;
+            return Mathf.Clamp((1f + k * rc2) / rs, 1f, LiveMaxSupersample);
+        }
+
         void Awake()
         {
             Instance = this;
             RenderPipelineManager.endCameraRendering += OnEndCamera;
         }
 
-        // resolve the multisampled Source into the mipmapped copy right after the spectator camera rendered it
+        // resolve the multisampled Source into the copy right after the spectator camera rendered it
         void OnEndCamera(ScriptableRenderContext context, Camera cam)
         {
             if (resolved == null || Source == null || cam == null || cam.targetTexture != Source) return;
-            var cmd = new CommandBuffer { name = "Recomp lens resolve" };
-            cmd.Blit(Source, resolved);
-            cmd.GenerateMips(resolved);
-            context.ExecuteCommandBuffer(cmd);
+            if (resolveCmd == null) resolveCmd = new CommandBuffer { name = "Recomp lens resolve" };
+            resolveCmd.Clear();
+            resolveCmd.Blit(Source, resolved);
+            if (sourceMips) resolveCmd.GenerateMips(resolved);
+            context.ExecuteCommandBuffer(resolveCmd);
             context.Submit();
-            cmd.Release();
         }
 
         void OnDestroy()
@@ -111,6 +150,7 @@ namespace PortTest
             if (material != null) Destroy(material);
             if (GridMesh != null) Destroy(GridMesh);
             RenderPipelineManager.endCameraRendering -= OnEndCamera;
+            if (resolveCmd != null) { resolveCmd.Release(); resolveCmd = null; }
             ReleaseTargets();
         }
 
@@ -128,47 +168,57 @@ namespace PortTest
             int h = CaptureTarget != null ? CaptureTarget.height : Screen.height;
             w = Mathf.Max(16, w);
             h = Mathf.Max(16, h);
+            Vector2Int target = TargetResolution(w, h, s.spectatorResolution, CaptureTarget != null);
+            bool downscaled = target.x < w || target.y < h;
             float aspect = (float)w / h;
             spectator.fieldOfView = RenderFov(s, aspect);
+            var asset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            int msaa = EffectiveMsaa(s, spectator, asset);
+            spectator.allowMSAA = msaa > 1;
             // a frame cap that skips frames also goes through Source: the lens camera redraws the last picture in the
             // frames the spectator camera does not render (the window is never left undrawn)
             bool active = RecompSpectatorCamera.Instance != null && RecompSpectatorCamera.Instance.Active;
             bool held = RecompSpectatorCamera.Instance != null && RecompSpectatorCamera.Instance.Limited;
-            if (k <= 0f && !RecompPreview.On && !held)
+            if (k <= 0f && !downscaled && !RecompPreview.On && !held)
             {
-                // Rectilinear: straight to the window (or the probe's texture), as without a lens (with the Spectator
-                // Preview on, Rectilinear also goes through Source and an undistorted grid, so the preview can show it)
+                // Rectilinear at native size: straight to the window (or the probe's texture), as without a lens
                 spectator.targetTexture = CaptureTarget;
                 if (DisplayCamera != null) DisplayCamera.enabled = false;
                 return;
             }
-            float rc2 = aspect * aspect + 1f;
-            float cap = SupersampleOverride > 0f ? SupersampleOverride : LiveMaxSupersample;
-            float factor = Mathf.Clamp(k > 0f ? 1f + k * rc2 : 1f, 1f, Mathf.Max(1f, cap));
-            int sw = Mathf.Min(16384, Mathf.RoundToInt(w * factor)), sh = Mathf.Min(8640, Mathf.RoundToInt(h * factor));
-            var asset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-            int msaa = spectator.allowMSAA && asset != null ? Mathf.Max(1, asset.msaaSampleCount) : 1;
-            if (Source == null || Source.width != sw || Source.height != sh || SourceMsaa != msaa)
+            float factor = ComputeBarrelFactor(k, aspect, target.y, asset != null ? asset.renderScale : 1f, SupersampleOverride);
+            int sw = Mathf.Min(16384, Mathf.RoundToInt(target.x * factor)), sh = Mathf.Min(8640, Mathf.RoundToInt(target.y * factor));
+            bool wantMips = k > 0.01f && (sw > w || sh > h);
+            if (Source == null || Source.width != sw || Source.height != sh || SourceMsaa != msaa || sourceMips != wantMips)
             {
                 spectator.targetTexture = null;
                 ReleaseTargets();
                 Supersample = factor;
                 SourceMsaa = msaa;
+                sourceMips = wantMips;
                 Source = new RenderTexture(sw, sh, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Recomp spectator lens source (port)", antiAliasing = msaa };
-                if (msaa == 1) { Source.useMipMap = true; Source.autoGenerateMips = true; Source.filterMode = FilterMode.Trilinear; }
+                if (msaa == 1)
+                {
+                    Source.useMipMap = wantMips;
+                    Source.autoGenerateMips = wantMips;
+                    Source.filterMode = wantMips ? FilterMode.Trilinear : FilterMode.Bilinear;
+                }
                 Source.Create();
                 if (msaa > 1)
                 {
                     resolved = new RenderTexture(sw, sh, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
-                    { name = "Recomp spectator lens resolved (port)", useMipMap = true, autoGenerateMips = false, filterMode = FilterMode.Trilinear };
+                    { name = "Recomp spectator lens resolved (port)", useMipMap = wantMips, autoGenerateMips = false, filterMode = wantMips ? FilterMode.Trilinear : FilterMode.Bilinear };
                     resolved.Create();
                 }
                 if (material != null) material.mainTexture = Display;
-                Debug.Log($"[Recomp] spectator lens: source {sw}x{sh} (x{factor:0.00} of {w}x{h}), MSAA {msaa}, mipmapped");
+                Debug.Log($"[Recomp] spectator lens: source {sw}x{sh} (target {target.x}x{target.y} of window {w}x{h}, x{factor:0.00}), MSAA {msaa}, {(wantMips ? "mipmapped" : "bilinear")}");
             }
             spectator.targetTexture = Source;
             if (rig == null) BuildRig(spectator);
-            if (!Mathf.Approximately(k, meshK) || !Mathf.Approximately(aspect, meshAspect)) BuildMesh(aspect, k);
+            int gx = k > 0f ? GridX : 1;
+            int gy = k > 0f ? GridY : 1;
+            if (!Mathf.Approximately(k, meshK) || !Mathf.Approximately(aspect, meshAspect) || gx != meshGridX || gy != meshGridY)
+                BuildMesh(aspect, k, gx, gy);
             var cam = DisplayCamera;
             cam.aspect = aspect;
             cam.orthographicSize = 1f;
@@ -210,7 +260,7 @@ namespace PortTest
             cam.nearClipPlane = 0.5f;
             cam.farClipPlane = 1.5f;
             cam.cullingMask = 1 << layer;
-            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.clearFlags = CameraClearFlags.Nothing;
             cam.backgroundColor = Color.black;
             cam.stereoTargetEye = StereoTargetEyeMask.None;
             cam.targetDisplay = 0;
@@ -229,31 +279,33 @@ namespace PortTest
             Debug.Log($"[Recomp] spectator lens: barrel rig on layer {layer}");
         }
 
-        void BuildMesh(float aspect, float k)
+        void BuildMesh(float aspect, float k, int gx, int gy)
         {
             meshK = k;
             meshAspect = aspect;
-            var v = new Vector3[(GridX + 1) * (GridY + 1)];
+            meshGridX = gx;
+            meshGridY = gy;
+            var v = new Vector3[(gx + 1) * (gy + 1)];
             var uv = new Vector2[v.Length];
             var col = new Color32[v.Length];
-            for (int j = 0; j <= GridY; j++)
+            for (int j = 0; j <= gy; j++)
             {
-                for (int i = 0; i <= GridX; i++)
+                for (int i = 0; i <= gx; i++)
                 {
-                    float x = (2f * i / GridX - 1f) * aspect, y = 2f * j / GridY - 1f;
-                    int n = j * (GridX + 1) + i;
+                    float x = (2f * i / gx - 1f) * aspect, y = 2f * j / gy - 1f;
+                    int n = j * (gx + 1) + i;
                     v[n] = new Vector3(x, y, 0f);
                     uv[n] = SourceUv(x, y, aspect, k);
                     col[n] = new Color32(255, 255, 255, 255);
                 }
             }
-            var tri = new int[GridX * GridY * 6];
+            var tri = new int[gx * gy * 6];
             int t = 0;
-            for (int j = 0; j < GridY; j++)
+            for (int j = 0; j < gy; j++)
             {
-                for (int i = 0; i < GridX; i++)
+                for (int i = 0; i < gx; i++)
                 {
-                    int a = j * (GridX + 1) + i, b = a + 1, c = a + GridX + 1, e = c + 1;
+                    int a = j * (gx + 1) + i, b = a + 1, c = a + gx + 1, e = c + 1;
                     tri[t++] = a; tri[t++] = c; tri[t++] = b;
                     tri[t++] = b; tri[t++] = c; tri[t++] = e;
                 }

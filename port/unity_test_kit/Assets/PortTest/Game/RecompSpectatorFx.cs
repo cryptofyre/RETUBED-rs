@@ -881,7 +881,7 @@ namespace PortTest
         Player hitPlayer;
         float lastHealth = -1f;
 
-        void PollPlayerHit(RecompSettings s)
+        internal void PollPlayerHit(RecompSettings s)
         {
             Player p = null;
             try { p = Singleton<Player>.I; } catch (Exception) { }

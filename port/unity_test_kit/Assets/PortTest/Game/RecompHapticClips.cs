@@ -88,8 +88,35 @@ namespace PortTest
         public enum RenderMode { Auto, Amplitude, Frequency, Pcm }
         public enum UpdateMode { Frame, Hold }
 
+        public static readonly string[] RenderModeLabels = { "Auto", "Amp", "Freq", "PCM" };
+        public static readonly string[] UpdateModeLabels = { "Frame", "Hold" };
+
         public static bool Enabled { get; private set; } = true;
         public static bool Hooked { get; private set; }
+
+        /// <summary>Master gain multiplier (1.0 = 100%, 0..1.5) applied to clip playback and mechanical pulses.</summary>
+        public static float Gain { get; set; } = 1f;
+
+        static bool cliRenderOverride, cliUpdateOverride;
+
+        /// <summary>True when a game haptic clip is currently active on hand h (0 left, 1 right).</summary>
+        public static bool HasActiveClip(int h) => h >= 0 && h < 2 && count[h] > 0;
+
+        /// <summary>Hand render/update mode control back to ConfiguR settings.</summary>
+        public static void ReleaseCliSwitches()
+        {
+            cliRenderOverride = false;
+            cliUpdateOverride = false;
+        }
+
+        /// <summary>Applies ConfiguR haptic gain and (unless overridden by CLI switches) render/update modes.</summary>
+        public static void ApplySettings(RecompSettings s)
+        {
+            if (s == null) return;
+            Gain = Mathf.Clamp(s.hapticGain, RecompSettings.HapticGainMin, RecompSettings.HapticGainMax) / 100f;
+            if (!cliRenderOverride) Mode = (RenderMode)Mathf.Clamp(s.hapticRenderMode, 0, 3);
+            if (!cliUpdateOverride) Updates = (UpdateMode)Mathf.Clamp(s.hapticUpdateMode, 0, 1);
+        }
 
         /// <summary>What -pcvr-haptic-render asks for (the probe sets it); Auto: per controller (RenderFor).</summary>
         public static RenderMode Mode { get; set; } = RenderMode.Auto;
@@ -106,7 +133,15 @@ namespace PortTest
 
         /// <summary>The default render for a controller profile; senseSystem: the headset is a PlayStation VR2.</summary>
         public static RenderMode DefaultFor(ControllerProfiles.Profile p, bool senseSystem) =>
-            IsTouchFamily(p) && !senseSystem ? RenderMode.Frequency : RenderMode.Amplitude;
+            (IsTouchFamily(p) && !senseSystem) || p == ControllerProfiles.Profile.SteamFrame
+                ? RenderMode.Frequency : RenderMode.Amplitude;
+
+        /// <summary>True when hand h (0 left, 1 right) is a Valve Steam Frame / Roy controller.</summary>
+        public static bool IsSteamFrameHand(int h)
+        {
+            var p = h == 0 ? ControllerProfiles.LeftProfile : ControllerProfiles.RightProfile;
+            return p == ControllerProfiles.Profile.SteamFrame || RecompSenseThumb.SteamFrameSystem;
+        }
 
         static readonly RenderMode[] handDefault = { RenderMode.Amplitude, RenderMode.Amplitude };
         static readonly ControllerProfiles.Profile[] seenProfile = new ControllerProfiles.Profile[2];
@@ -126,7 +161,8 @@ namespace PortTest
             decided[h] = true; seenProfile[h] = p; seenSense[h] = sense;
             handDefault[h] = DefaultFor(p, sense);
             string label = p == ControllerProfiles.Profile.Oculus ? "Oculus Touch" : p == ControllerProfiles.Profile.MetaPlus ? "Touch Plus"
-                : p == ControllerProfiles.Profile.MetaPro ? "Touch Pro" : p == ControllerProfiles.Profile.Index ? "Valve Index" : ControllerProfiles.Key(p);
+                : p == ControllerProfiles.Profile.MetaPro ? "Touch Pro" : p == ControllerProfiles.Profile.Index ? "Valve Index"
+                : p == ControllerProfiles.Profile.SteamFrame ? "Steam Frame" : ControllerProfiles.Key(p);
             if (sense && IsTouchFamily(p)) label = "PlayStation VR2 Sense (seen as " + label + ")";
             choice[h] = $"{(h == 0 ? "left" : "right")} controller: {label}, {handDefault[h].ToString().ToLowerInvariant()} by default";
             if (p != ControllerProfiles.Profile.Unknown) Debug.Log("[Recomp] haptic clips: " + choice[h]);
@@ -254,7 +290,11 @@ namespace PortTest
             try
             {
                 var args = Environment.GetCommandLineArgs();
-                if (!ParseSwitch(args) || ParseRender(args) != RenderMode.Pcm) return;
+                if (!ParseSwitch(args)) return;
+                bool wantPcm = ArgValue(args, RenderSwitch) != null
+                    ? ParseRender(args) == RenderMode.Pcm
+                    : RecompSettings.PeekSavedHapticRenderMode() == (int)RenderMode.Pcm;
+                if (!wantPcm) return;
                 var st = Type.GetType("UnityEngine.XR.OpenXR.OpenXRSettings, Unity.XR.OpenXR");
                 object settings = st?.GetField("s_RuntimeInstance", BindingFlags.Static | BindingFlags.NonPublic)?.GetValue(null);
                 if (settings == null)
@@ -294,8 +334,11 @@ namespace PortTest
             var args = Environment.GetCommandLineArgs();
             Enabled = ParseSwitch(args);
             Requested = ParseClips(args);
+            cliRenderOverride = ArgValue(args, RenderSwitch) != null;
+            cliUpdateOverride = ArgValue(args, UpdateSwitch) != null;
             Mode = ParseRender(args);
             Updates = ParseUpdate(args);
+            ApplySettings(RecompSettings.Current);
             var go = new GameObject("Recomp.HapticClips");
             DontDestroyOnLoad(go);
             instance = go.AddComponent<RecompHapticClips>();
@@ -352,9 +395,11 @@ namespace PortTest
             var t = typeof(Haptic);
             var fp = t.GetField("PortClipPlayer", BindingFlags.Public | BindingFlags.Static);
             var fs = t.GetField("PortStop", BindingFlags.Public | BindingFlags.Static);
+            var fi = t.GetField("PortImpulsePlayer", BindingFlags.Public | BindingFlags.Static);
             if (fp == null || fs == null) { Hooked = false; return; }
             fp.SetValue(null, on ? (Func<ScriptableObject, Player.Handedness, bool>)Play : null);
             fs.SetValue(null, on ? (Action)StopAll : null);
+            if (fi != null) fi.SetValue(null, on ? (Func<int, float, float, bool>)PlayDirectImpulse : null);
             Hooked = on;
         }
 
@@ -540,6 +585,9 @@ namespace PortTest
         static readonly bool[] fresh = new bool[2];
         static readonly float[] lastAmp = new float[2], lastHz = new float[2];
         static readonly double[] heldUntil = new double[2];
+        static readonly float[] lastClipActiveAt = { -10f, -10f };
+        static readonly float[] lastDirectTickAt = { -10f, -10f };
+        const float MechanicalClipCooldown = 0.15f;
 
         /// <summary>Probe seam: the clock (seconds) instead of real time; while set, the probe drives Step itself.</summary>
         public static Func<double> TestClock;
@@ -573,6 +621,7 @@ namespace PortTest
             count[h]++;
             fresh[h] = true;
             pcm[h].restart = true;
+            if (TestClock == null) lastClipActiveAt[h] = Time.unscaledTime;
         }
 
         // sources whose clip has ended are dropped (keeping the order)
@@ -645,6 +694,7 @@ namespace PortTest
                 if (count[h] == 0) continue;
                 Purge(h, now);
                 if (count[h] == 0) continue;
+                if (TestClock == null) lastClipActiveAt[h] = Time.unscaledTime;
                 var mode = RenderFor(h);
                 int b = h * MaxSources;
                 var s = sources[b + count[h] - 1];   // the newest is heard now
@@ -677,20 +727,82 @@ namespace PortTest
                 float covered = (float)(tau - now);
                 if (covered <= 1e-6f) continue;
                 float amplitude = Mathf.Clamp01((float)(area / covered));
+                if (Gain <= 0.001f) { fresh[h] = false; continue; }
+                float scaledAmp = Mathf.Clamp01(amplitude * Gain);
                 float hz = area > 1e-7 ? (float)(areaHz / area) : HzAt(s.clip, t);
                 bool withHz = mode != RenderMode.Amplitude;
                 float duration = Mathf.Min((float)(last - now), Mathf.Max(FramesPerImpulse * frameDt, MinImpulse));
                 if (Updates == UpdateMode.Hold)
                 {
-                    if (!fresh[h] && Mathf.Abs(amplitude - lastAmp[h]) < HoldAmplitudeStep && (!withHz || Mathf.Abs(hz - lastHz[h]) < HoldHzStep)
+                    if (!fresh[h] && Mathf.Abs(scaledAmp - lastAmp[h]) < HoldAmplitudeStep && (!withHz || Mathf.Abs(hz - lastHz[h]) < HoldHzStep)
                         && heldUntil[h] - now > 1.5 * frameDt) continue;
                     duration = Mathf.Min((float)(last - now), Mathf.Max(HoldMax, duration));
                 }
-                Send(h, t, amplitude, withHz ? hz : 0f, duration, covered);
-                lastAmp[h] = amplitude; lastHz[h] = hz; heldUntil[h] = now + duration; fresh[h] = false;
+                Send(h, t, scaledAmp, withHz ? hz : 0f, duration, covered);
+                lastAmp[h] = scaledAmp; lastHz[h] = hz; heldUntil[h] = now + duration; fresh[h] = false;
                 sent = true;
             }
             if (sent) FramesSent++;
+        }
+
+        /// <summary>Sends a short procedural mechanical haptic pulse if no game clip is active on that hand.</summary>
+        public static void SendMechanicalImpulse(int h, float amplitude, float hz, float duration)
+        {
+            if (h < 0 || h > 1 || amplitude <= 0.001f || duration <= 0.001f || Gain <= 0.001f) return;
+            if (RecompFocusPause.Holding || TestClock != null || TestSink != null || TestSinkHz != null || TestPcm != null) return;
+            if (count[h] > 0) return;   // never interrupt an active game haptic clip (e.g. a gunshot)
+            if (Time.unscaledTime - lastClipActiveAt[h] < MechanicalClipCooldown) return;   // never stack right after a clip
+            float amp = Mathf.Clamp01(amplitude * Gain);
+            if (IsSteamFrameHand(h))
+            {
+                amp *= 0.55f;
+                duration = Mathf.Min(duration, 0.012f);
+            }
+            var d = InputDevices.GetDeviceAtXRNode(h == 0 ? XRNode.LeftHand : XRNode.RightHand);
+            if (!d.isValid) return;
+            bool withHz = hz > 0f && RenderFor(h) != RenderMode.Amplitude;
+            if (withHz && SendWithHz(d, amp, hz, duration)) return;
+            d.SendHapticImpulse(0u, amp, duration);
+        }
+
+        /// <summary>Haptic.PortImpulsePlayer: shapes direct game impulses (vest hover, holster, UI ticks)
+        /// per controller and applies master haptic gain without altering probe sinks.</summary>
+        static bool PlayDirectImpulse(int h, float amplitude, float duration)
+        {
+            if (h < 0 || h > 1) return false;
+            if (RecompFocusPause.Holding || Gain <= 0.001f || amplitude <= 0.001f) return true;
+            if (TestClock != null || TestSink != null || TestSinkHz != null || TestPcm != null) return false;
+
+            var d = InputDevices.GetDeviceAtXRNode(h == 0 ? XRNode.LeftHand : XRNode.RightHand);
+            if (!d.isValid) return true;
+
+            float now = Time.unscaledTime;
+            var p = h == 0 ? ControllerProfiles.LeftProfile : ControllerProfiles.RightProfile;
+            if (IsSteamFrameHand(h))
+            {
+                if (duration <= 0.001f && now - lastDirectTickAt[h] < 0.045f) return true;
+                lastDirectTickAt[h] = now;
+                float shaped = Mathf.Clamp01(Mathf.Pow(Mathf.Clamp01(amplitude), 1.65f) * 0.28f * Gain);
+                float effDur = duration <= 0.001f ? 0.005f : (duration < 0.04f ? Mathf.Clamp(duration, 0.005f, 0.020f) : duration);
+                if (SendWithHz(d, shaped, 215f, effDur)) return true;
+                d.SendHapticImpulse(0u, shaped, effDur);
+                return true;
+            }
+
+            if (IsTouchFamily(p) && !RecompSenseThumb.Active)
+            {
+                d.SendHapticImpulse(0u, Mathf.Clamp01(amplitude * Gain), duration);
+                return true;
+            }
+
+            if (duration <= 0.001f && now - lastDirectTickAt[h] < 0.030f) return true;
+            if (duration <= 0.001f) lastDirectTickAt[h] = now;
+            float otherAmp = Mathf.Clamp01((duration <= 0.001f ? Mathf.Pow(Mathf.Clamp01(amplitude), 1.35f) * 0.65f : amplitude) * Gain);
+            float otherDur = (duration <= 0.001f && p == ControllerProfiles.Profile.Index) ? 0.006f : duration;
+            if (duration <= 0.001f && p == ControllerProfiles.Profile.Index && SendWithHz(d, otherAmp, 200f, otherDur))
+                return true;
+            d.SendHapticImpulse(0u, otherAmp, otherDur);
+            return true;
         }
 
         static void Send(int h, float t, float amplitude, float hz, float duration, float window)
@@ -703,6 +815,12 @@ namespace PortTest
             }
             var d = InputDevices.GetDeviceAtXRNode(h == 0 ? XRNode.LeftHand : XRNode.RightHand);
             if (!d.isValid) return;
+            if (IsSteamFrameHand(h))
+            {
+                amplitude = Mathf.Clamp01(Mathf.Pow(Mathf.Clamp01(amplitude), 1.65f) * 0.58f);
+                if (Updates == UpdateMode.Frame)
+                    duration = Mathf.Min(duration, Mathf.Max(0.010f, window * 1.5f));
+            }
             if (hz > 0f && SendWithHz(d, amplitude, hz, duration)) return;
             d.SendHapticImpulse(0u, amplitude, duration);
         }
@@ -841,6 +959,7 @@ namespace PortTest
                     if (st.ePhase >= 1f) st.ePhase -= 1f;
                     v += st.eAmp * ((1f - st.eF) * Mathf.Sin(TwoPi * st.ePhase) + st.eF * (st.ePhase < 0.5f ? 1f : -1f));
                 }
+                v *= Gain;
                 pcmBuf[k] = Mathf.Clamp(v, -1f, 1f);
             }
         }

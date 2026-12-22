@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Reflection;
 using System.Text;
 using UnityEngine;
 using UnityEngine.XR;
@@ -66,6 +67,17 @@ namespace PortTest
 
         public static int LastMirrorModeSet { get; private set; } = int.MinValue;
 
+        public const string SafeGraphicsSwitch = "-pcvr-safe-graphics";
+        public const string BootGuardFileName = "recomp_graphics_boot.pending";
+        const float BootGuardStableSeconds = 15f;
+        const int BootGuardStableFrames = 60;
+        const int BootGuardTriggerFailures = 2;
+
+        public static bool SafeGraphicsActive { get; private set; }
+        public static bool AutoRecoveredGraphics { get; private set; }
+        static bool bootGuardArmed;
+        static int bootGuardFrames;
+
         static bool bootWindowPending;
         static float bootTime;
         static string lastWindowKey;
@@ -97,6 +109,16 @@ namespace PortTest
                 s.ResetGraphics();
                 Debug.Log("[Recomp] boot: saved spectator camera / graphics not used - automated run");
             }
+            if (!AutomatedRun() && HasCommandLineArg(SafeGraphicsSwitch))
+            {
+                SafeGraphicsActive = true;
+                ApplySafeGraphicsOverrides(s);
+                Debug.Log("[Recomp] boot: Safe Graphics mode (-pcvr-safe-graphics) — Quest graphics defaults and Borderless Windowed for this session (saved settings and saves untouched)");
+            }
+            else
+            {
+                CheckBootGuard(s);
+            }
             // the OpenXR eye gaze input: only when foveation follows the eyes (before the plugin creates its actions)
             RecompEyeGaze.Boot(s);
             // the mouse pointer over the game window: hidden while the mouse is still
@@ -110,6 +132,7 @@ namespace PortTest
             frameLimitsOff = AutomatedRun();
             if (frameLimitsOff) Debug.Log("[Recomp] boot: frame cap / VSync not applied - automated run (the settings are kept; a probe turns them on with TestFrameLimits)");
             RecompGraphics.CaptureBase();
+            RecompPhysics.CaptureBase();
             bootWindowPending = true;
             TryBootWindow();
             ApplyCurrent();
@@ -118,6 +141,79 @@ namespace PortTest
         // ------------------------------------------------------------------ window
 
         // an automated run: -porttest-auto or a Unity screen argument on the command line
+        static bool HasCommandLineArg(string flag)
+        {
+            foreach (var a in Environment.GetCommandLineArgs())
+                if (string.Equals(a, flag, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        static void ApplySafeGraphicsOverrides(RecompSettings s)
+        {
+            s.spectator = false;
+            s.ResetGraphics();
+            s.windowMode = (int)RecompSettings.WindowMode.BorderlessWindowed;
+            s.width = 0;
+            s.height = 0;
+            s.refreshNumerator = 0;
+            s.refreshDenominator = 0;
+        }
+
+        static string BootGuardPath() => System.IO.Path.Combine(RecompPaths.PersistentDataPath, BootGuardFileName);
+
+        static void ClearBootGuard()
+        {
+            bootGuardArmed = false;
+            try
+            {
+                string path = BootGuardPath();
+                if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+            }
+            catch (Exception) { }
+        }
+
+        static void CheckBootGuard(RecompSettings s)
+        {
+            if (AutomatedRun() || RecompSettings.FilePathOverride != null) return;
+            bool customDisplayOrGraphics = !s.GraphicsAreDefault || s.spectator || s.windowMode == (int)RecompSettings.WindowMode.FullScreen;
+            if (!customDisplayOrGraphics)
+            {
+                ClearBootGuard();
+                return;
+            }
+            string path = BootGuardPath();
+            int failures = 0;
+            try
+            {
+                if (System.IO.File.Exists(path))
+                {
+                    string raw = System.IO.File.ReadAllText(path).Trim();
+                    int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out failures);
+                }
+            }
+            catch (Exception) { failures = 0; }
+            if (failures >= BootGuardTriggerFailures)
+            {
+                AutoRecoveredGraphics = true;
+                ApplySafeGraphicsOverrides(s);
+                RecompSettings.SaveNow();
+                ClearBootGuard();
+                Debug.LogWarning("[Recomp] boot: 2 consecutive failed starts with custom graphics settings — reset graphics to safe Quest defaults to recover (your saves were not touched)");
+            }
+            else
+            {
+                try
+                {
+                    string dir = System.IO.Path.GetDirectoryName(path);
+                    if (!string.IsNullOrEmpty(dir)) System.IO.Directory.CreateDirectory(dir);
+                    System.IO.File.WriteAllText(path, (failures + 1).ToString(CultureInfo.InvariantCulture));
+                    bootGuardArmed = true;
+                    bootGuardFrames = 0;
+                }
+                catch (Exception) { bootGuardArmed = false; }
+            }
+        }
+
         public static bool AutomatedRun()
         {
             foreach (var a in Environment.GetCommandLineArgs())
@@ -472,6 +568,33 @@ namespace PortTest
 
         // ------------------------------------------------------------------ apply / save
 
+        static bool physicsCapLooked, physicsCapMissingLogged;
+        static FieldInfo physicsCapField;
+        static int lastPhysicsCapApplied = int.MinValue;
+
+        static void ApplyPhysicsRateCap(int capHz)
+        {
+            if (!physicsCapLooked)
+            {
+                physicsCapLooked = true;
+                try { physicsCapField = typeof(Footlong.TimeManager).GetField("PortPhysicsRateCap", BindingFlags.Public | BindingFlags.Static); }
+                catch (Exception) { physicsCapField = null; }
+            }
+            if (physicsCapField == null)
+            {
+                if (capHz > 0 && !physicsCapMissingLogged)
+                {
+                    physicsCapMissingLogged = true;
+                    Debug.Log("[Recomp] physics: this game build has no PortPhysicsRateCap hook (#580); using Display Hz");
+                }
+                return;
+            }
+            if (capHz == lastPhysicsCapApplied) return;
+            lastPhysicsCapApplied = capHz;
+            physicsCapField.SetValue(null, (float)capHz);
+            Debug.Log($"[Recomp] physics: rate cap {(capHz > 0 ? capHz + " Hz" : "Display Hz (uncapped)")}");
+        }
+
         // applies Current: spectator camera on/off, mirror mode, window (rule permitting)
         public static void ApplyCurrent()
         {
@@ -480,6 +603,10 @@ namespace PortTest
             RecompGraphics.Apply(s);
             RecompFoveation.Apply(s.foveation, s.foveationEyeTracking, s.foveationFlipVertical);
             RecompFingers.Apply(s.fingerTracking);
+            RecompHapticClips.ApplySettings(s);
+            ApplyPhysicsRateCap(s.physicsRateCap);
+            RecompPhysics.Apply(s.physicsSolverQuality);
+            RecompLoadBooster.ApplySettings(s);
             ApplyVSync(s);
             UpdateMirror();
             ApplyWindow(force: false);
@@ -501,6 +628,12 @@ namespace PortTest
 
         void Update()
         {
+            if (bootGuardArmed)
+            {
+                bootGuardFrames++;
+                if (bootGuardFrames >= BootGuardStableFrames && Time.realtimeSinceStartup - bootTime >= BootGuardStableSeconds)
+                    ClearBootGuard();
+            }
             RecompXrLossGuard.Tick();
             RecompGpuMemory.Tick();
             RecompVisibilityMesh.Tick();
@@ -526,6 +659,7 @@ namespace PortTest
 
         void OnApplicationQuit()
         {
+            ClearBootGuard();
             if (saveAt >= 0f) RequestSave(true);
         }
     }

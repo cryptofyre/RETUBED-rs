@@ -34,6 +34,7 @@ namespace PortTest.Editor
             "com.porttest.openxr.feature.input.htcvivefocus3",          // kit (XR_HTC_vive_focus3_controller_interaction)
             "com.porttest.openxr.feature.input.pico4",                  // kit (XR_BD_controller_interaction)
             "com.porttest.openxr.feature.input.piconeo3",               // kit (XR_BD_controller_interaction)
+            "com.porttest.openxr.feature.input.steamframe",             // kit (XR_VALVE_frame_controller_interaction)
             "com.unity.openxr.feature.input.eyetracking",               // eye gaze (XR_EXT_eye_gaze_interaction): RecompFoveation; absent on a runtime without it
             "com.porttest.openxr.feature.handtracking",                 // kit PortHandTracking (XR_EXT_hand_tracking joints): RecompFingers
         };

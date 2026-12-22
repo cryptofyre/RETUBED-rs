@@ -14,6 +14,7 @@
   RETUBED.cmd -muzzle-light-tiny   debug: the muzzle flash light comes on with a range of 0.01 m (passed to the player)
   RETUBED.cmd -muzzle-light-dark   debug: the muzzle flash light comes on with intensity 0.0001 (passed to the player)
   RETUBED.cmd -no-obs-capture      debug: OBS's Vulkan capture layer is kept out of the game for this start
+  RETUBED.cmd -pcvr-safe-graphics  safe recovery: Quest graphics defaults and Borderless Windowed for this start
   RETUBED.cmd -- <player flags>    developer pass-through: everything after -- goes to the player as is
 
 Before you start: the VR runtime must be running (Quest Link / Air Link, Virtual Desktop, or SteamVR), with the headset
@@ -28,7 +29,7 @@ SCENES = {'--hub': 'extref://footlong.base/SceneDef_Hub', '--range': 'extref://f
 FLAGS = {'--desktop', '--stop-on-gap', '--no-sound', '--check', '--help', '-h', '/?'} | set(SCENES)
 WITH_VALUE = {'--content', '--set-content'}
 GAME_FLAGS = {'-no-muzzle-flash', '-pc-light-limits', '-muzzle-light-tiny', '-muzzle-light-dark',
-              '-no-obs-capture'}   # debug switches: passed to the player as if given after -- (but see ENV_FLAGS)
+              '-no-obs-capture', '-pcvr-safe-graphics'}   # debug switches: passed to the player as if given after -- (but see ENV_FLAGS)
 # debug switches that are the game's environment, not its command line: taken off it here (also after --), the
 # variable set in the game's environment only. -no-obs-capture: the OBS capture layer's own disable_environment
 # (its manifest obs-vulkan64.json); the Vulkan loader then leaves that one layer out, every other layer stays.

@@ -12,7 +12,6 @@ their own licenses.
 |---|---|---|---|
 | Odin Serializer (Sirenix), revision ba19025 | method bodies in `port/patches/135_*`, `137_*`, `138_*` tables | Apache-2.0 | `LICENSES/OdinSerializer-Apache-2.0.txt` |
 | Markdig (Alexandre Mutel), commit 8e22754 | `port/patches/181_markdig_source.*` (down-leveled to C# 9) | BSD-2-Clause | `LICENSES/Markdig-BSD-2-Clause.txt` |
-| The icon of `RETUBED.exe` (hot dog) | `recomp/release/launcher/retubed.ico` | Image by muhammad.abdullah on Magnific | - |
 | LoopScrollRect, commit cb18906 | `port/patches/180_loopscrollrect_source.*` | MIT | `LICENSES/LoopScrollRect-MIT.txt` |
 | H3VR2 Mod Manager (the Quest mod format and its compiler, ported to Python), https://github.com/faulteatscabages/H3VR2-Mod-Manager, commit 9b7bf48 | `recomp/h3mod.py` | MIT | `LICENSES/H3VR2-Mod-Manager-MIT.txt` |
 

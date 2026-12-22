@@ -1,0 +1,68 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/retubed-core",
+    "crates/retubed-formats",
+    "crates/retubed-derive",
+    "crates/retubed-sanitize",
+    "crates/retubed-patch",
+    "crates/retubed-compile",
+    "crates/retubed-content",
+    "crates/retubed-assemble",
+    "crates/retubed-pipeline",
+    "crates/retubed-cli",
+    "crates/retubed-gui",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sha1 = "0.10"
+hex = "0.4"
+rayon = "1"
+walkdir = "2"
+regex = "1"
+fancy-regex = "0.14"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+flate2 = "1"
+lz4_flex = "0.11"
+lzma-rs = "0.3"
+base64 = "0.22"
+clap = { version = "4", features = ["derive"] }
+chrono = "0.4"
+png = "0.18"
+tempfile = "3"
+texture2ddecoder = "0.1"
+ctt-astcenc = "0.6"
+ctt-intel-texture-compressor = "0.6"
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "accesskit", "clipboard", "links", "wayland", "x11"] }
+rfd = "0.18"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_SystemInformation",
+    "Win32_System_ProcessStatus",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+    "Win32_System_Registry",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+retubed-core = { path = "crates/retubed-core" }
+retubed-formats = { path = "crates/retubed-formats" }
+retubed-derive = { path = "crates/retubed-derive" }
+retubed-sanitize = { path = "crates/retubed-sanitize" }
+retubed-patch = { path = "crates/retubed-patch" }
+retubed-compile = { path = "crates/retubed-compile" }
+retubed-content = { path = "crates/retubed-content" }
+retubed-assemble = { path = "crates/retubed-assemble" }
+retubed-pipeline = { path = "crates/retubed-pipeline" }

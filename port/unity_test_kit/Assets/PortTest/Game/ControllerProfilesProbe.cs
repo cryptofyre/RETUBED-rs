@@ -343,7 +343,7 @@ namespace PortTest
                         "no menu button");
 
                     // controllers whose left menu may be missing / awkward: the right controller's menu opens the game menu too
-                    if (k == "vive" || k == "wmr" || k == "simple")
+                    if (k == "vive" || k == "wmr" || k == "simple" || k == "steamframe")
                         yield return Run(k, "menu from the right controller (MenuActivator: Menu)", R, (f, i) => Set(f, "MenuButton", true), 2,
                             i => (i == 0 && !I.GetButtonDown(Footlong.Input.XRKeyCode.Menu, L)) ? "no Menu down" : null, "no menu button");
 
@@ -419,6 +419,44 @@ namespace PortTest
                         // a quick pad press (touch + click within the delay) must neither move nor turn nor jump
                         yield return Run(k, "quick pad press does not move", L, (f, i) => Set(f, "Primary2DAxis", new Vector2(0f, -0.8f)) & Set(f, "Primary2DAxisTouch", true) & Set(f, "Primary2DAxisClick", i >= 1), 3,
                             i => I.GetAxis2D(Footlong.Input.XRKeyCode.Stick, L).magnitude > 0.3f ? "stick moved" : null, "-");
+                    }
+                    if (k == "steamframe")
+                    {
+                        var valveDet = ControllerProfiles.Detect("Steam Frame Controller OpenXR", "Valve");
+                        Log(k, "Valve profile name detection", valveDet == ControllerProfiles.Profile.SteamFrame ? "PASS" : "FAIL",
+                            $"device 'Steam Frame Controller OpenXR' (Valve) -> profile {ControllerProfiles.Key(valveDet)}");
+
+                        // Valve's SteamFrameControllerProfile exposes PrimaryButtonTouch / SecondaryButtonTouch instead of PrimaryTouch / SecondaryTouch.
+                        var savedLeft = left;
+                        var savedRight = right;
+                        var valveLeft = new ControllerProfiles.FakeSource { name = "Steam Frame Controller OpenXR", manufacturer = "Valve" };
+                        var valveRight = new ControllerProfiles.FakeSource { name = "Steam Frame Controller OpenXR", manufacturer = "Valve" };
+                        valveLeft.bools["PrimaryButtonTouch"] = false;
+                        valveLeft.bools["SecondaryButtonTouch"] = false;
+                        valveRight.bools["PrimaryButtonTouch"] = false;
+                        valveRight.bools["SecondaryButtonTouch"] = false;
+                        left = valveLeft;
+                        right = valveRight;
+                        ControllerProfiles.ResetState();
+                        try
+                        {
+                            valveLeft.bools["PrimaryButtonTouch"] = true;
+                            valveRight.bools["SecondaryButtonTouch"] = true;
+                            yield return null;
+                            yield return null;
+                            bool touchOk = I.GetTouch(Footlong.Input.XRKeyCode.Primary, L)
+                                && !I.GetTouch(Footlong.Input.XRKeyCode.Secondary, L)
+                                && !I.GetTouch(Footlong.Input.XRKeyCode.Primary, R)
+                                && I.GetTouch(Footlong.Input.XRKeyCode.Secondary, R);
+                            Log(k, "Valve PrimaryButtonTouch / SecondaryButtonTouch fallback", touchOk ? "PASS" : "FAIL",
+                                $"L({I.GetTouch(Footlong.Input.XRKeyCode.Primary, L)},{I.GetTouch(Footlong.Input.XRKeyCode.Secondary, L)}) R({I.GetTouch(Footlong.Input.XRKeyCode.Primary, R)},{I.GetTouch(Footlong.Input.XRKeyCode.Secondary, R)})");
+                        }
+                        finally
+                        {
+                            left = savedLeft;
+                            right = savedRight;
+                            ControllerProfiles.ResetState();
+                        }
                     }
                 }
             }
@@ -645,6 +683,7 @@ namespace PortTest
         {
             { "index", (new Vector3(-10f, 0f, 0f), new Vector3(0f, 0f, 0.020f)) },
             { "vive", (new Vector3(-9f, 0f, 0f), Vector3.zero) },
+            { "steamframe", (new Vector3(-17.5f, 0f, 0f), new Vector3(0f, 0.010f, 0.028f)) },
         };
 
         void PoseChecks(bool devicePresent)

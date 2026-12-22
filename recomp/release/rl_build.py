@@ -533,8 +533,18 @@ class Build:
         self.build = os.path.join(self.data, 'build')
         self.work = os.path.join(self.data, 'cache', 'work')
         self.child = None
-        self.convert_program = [sys.executable, os.path.join(RECOMP, 'convert.py')]   # tests put a fake here
+        self.convert_program = self._default_convert_program()   # tests put a fake here
         self.poll_seconds = 5.0
+
+    def _default_convert_program(self):
+        if os.environ.get('RECOMP_USE_PYTHON_CONVERT') != '1':
+            for cand in (
+                os.path.join(self.install, 'retubed-recomp.exe'),
+                os.path.join(os.path.dirname(self.install), 'retubed-recomp.exe'),
+            ):
+                if os.path.isfile(cand):
+                    return [cand, 'convert', '--patch-mode', 'native-only', '--port-root', CONVERTER, '--python', sys.executable]
+        return [sys.executable, os.path.join(RECOMP, 'convert.py')]
 
     # -- the release's own files
     def rel(self, key):
@@ -545,6 +555,17 @@ class Build:
             raise Stop(EXIT['release'], [f'This folder is not a complete RETUBED release: release.json is missing '
                                          f'in {self.install}. Install the game again.'])
         listing = os.path.join(self.install, self.release.get('files', 'RELEASE_FILES.tsv'))
+        layout = self.release.get('layout') or {}
+        if (self.release.get('standalone_overlay')
+                or (self.release.get('native_rust') and not ('player' in layout and 'dotnet' in layout))
+                or (not self.release.get('tools') and not os.path.isfile(listing))):
+            raise Stop(EXIT['release'], [
+                'This folder only contains the RETUBED native update/overlay — it does not include the Unity player, '
+                '.NET runtime, tools, or audio libraries (app/player, app/tools, app/dotnet, app/vendor).',
+                'Run RETUBED-Setup again and install it directly into your existing official RETUBED release folder '
+                '(for example ' + ('C:' + '\\RETUBED') + '), or build an all-in-one setup from the release zip with '
+                'build_setup.py --release-dir.',
+            ])
         bad = []
         try:
             with open(listing, encoding='utf-8') as f:

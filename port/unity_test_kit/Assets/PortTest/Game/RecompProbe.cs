@@ -395,6 +395,7 @@ namespace PortTest
             yield return Frames(2);
             var page = RecompPage.For(conf);
             var gpage = RecompPage.GraphicsFor(conf);
+            var hpage = RecompPage.HapticsFor(conf);
             var engineAfterBuild = RecompGraphics.Read();
             Check("G1 engine values unchanged by building the pages (defaults = today's values)", gpage != null && engineAfterBuild.SameAs(engineBefore),
                 $"graphics page {(gpage != null)}; after {engineAfterBuild} | before {engineBefore}");
@@ -421,13 +422,15 @@ namespace PortTest
             int categories = Singleton<Settings>.I != null && Singleton<Settings>.I.settingsCatogories != null ? Singleton<Settings>.I.settingsCatogories.Count : -1;
             string tabLabel = TextOf(page.Tab), sLabel = TextOf(page.SpectatorTab);
             string gLabel = gpage != null ? TextOf(gpage.Tab) : null;
-            bool order = gpage != null && lastActive == gpage.Tab.transform && page.SpectatorTab != null
+            string hLabel = hpage != null ? TextOf(hpage.Tab) : null;
+            bool order = gpage != null && hpage != null && lastActive == hpage.Tab.transform && page.SpectatorTab != null
                 && page.Tab.transform.GetSiblingIndex() == page.SpectatorTab.transform.GetSiblingIndex() - 1
-                && page.SpectatorTab.transform.GetSiblingIndex() == gpage.Tab.transform.GetSiblingIndex() - 1;
-            Check("2 'Recomp', 'Recomp Spectator', 'Recomp Graphics' are the last three tabs, in that order",
-                tabs.ContainsKey(RecompPage.Key) && tabs.ContainsKey(RecompPage.SpectatorKey) && tabs.ContainsKey(RecompPage.GraphicsKey)
-                && tabLabel == RecompPage.Title && sLabel == RecompPage.SpectatorTitle && gLabel == RecompPage.GraphicsTitle && order && tabs.Count == categories + 3,
-                $"labels '{tabLabel}' / '{sLabel}' / '{gLabel}', last active tab '{(lastActive != null ? TextOf(lastActive) : "none")}', order {order}, tabs {tabs.Count}, game categories {categories}");
+                && page.SpectatorTab.transform.GetSiblingIndex() == gpage.Tab.transform.GetSiblingIndex() - 1
+                && gpage.Tab.transform.GetSiblingIndex() == hpage.Tab.transform.GetSiblingIndex() - 1;
+            Check("2 'Recomp', 'Recomp Spectator', 'Recomp Graphics', 'RETUBED Haptics' are the last four tabs, in that order",
+                tabs.ContainsKey(RecompPage.Key) && tabs.ContainsKey(RecompPage.SpectatorKey) && tabs.ContainsKey(RecompPage.GraphicsKey) && tabs.ContainsKey(RecompPage.HapticsKey)
+                && tabLabel == RecompPage.Title && sLabel == RecompPage.SpectatorTitle && gLabel == RecompPage.GraphicsTitle && hLabel == RecompPage.HapticsTitle && order && tabs.Count == categories + 4,
+                $"labels '{tabLabel}' / '{sLabel}' / '{gLabel}' / '{hLabel}', last active tab '{(lastActive != null ? TextOf(lastActive) : "none")}', order {order}, tabs {tabs.Count}, game categories {categories}");
 
             // ---- 3 the pages open (each shows its own rows only)
             var tabDetail = new List<string>();
@@ -522,7 +525,7 @@ namespace PortTest
             // ---- 6 states at defaults
             Check("6 row states at defaults (spectator rows off, Mirror Eye on, Resolution/Refresh off)",
                 !RecompPage.RowEnabled(page.Smoothness) && !RecompPage.RowEnabled(page.Fov) && !RecompPage.RowEnabled(page.Eye) && RecompPage.RowEnabled(page.MirrorEye)
-                && !RecompPage.RowEnabled(page.Lens) && !RecompPage.RowEnabled(page.BarrelStrength) && !RecompPage.RowEnabled(page.Preview)
+                && !RecompPage.RowEnabled(page.Lens) && !RecompPage.RowEnabled(page.BarrelStrength) && !RecompPage.RowEnabled(page.SpectatorResolution) && !RecompPage.RowEnabled(page.SpectatorMsaa) && !RecompPage.RowEnabled(page.Preview)
                 && !RecompPage.RowEnabled(page.MotionBlur) && !RecompPage.RowEnabled(page.Bloom) && !RecompPage.RowEnabled(page.Chromatic)
                 && !RecompPage.RowEnabled(page.FilmGrain) && !RecompPage.RowEnabled(page.DepthOfField) && !RecompPage.RowEnabled(page.Shake) && !RecompPage.RowEnabled(page.ScreenEffects)
                 && !RecompPage.RowEnabled(page.Resolution) && !RecompPage.RowEnabled(page.Refresh) && RecompPage.RowEnabled(page.Spectator) && RecompPage.RowEnabled(page.WindowMode)
@@ -550,7 +553,7 @@ namespace PortTest
                              && (hd == null || (cd.renderPostProcessing == hd.renderPostProcessing && (cd.volumeLayerMask.value & ~(1 << RecompSpectatorFx.Layer)) == hd.volumeLayerMask.value
                                  && (cd.volumeLayerMask.value & (1 << RecompSpectatorFx.Layer)) != 0 && (hd.volumeLayerMask.value & (1 << RecompSpectatorFx.Layer)) == 0));
                 bool statesOk = RecompPage.RowEnabled(page.Smoothness) && RecompPage.RowEnabled(page.Fov) && RecompPage.RowEnabled(page.Eye) && !RecompPage.RowEnabled(page.MirrorEye)
-                                && RecompPage.RowEnabled(page.Lens) && !RecompPage.RowEnabled(page.BarrelStrength) && RecompPage.RowEnabled(page.Preview)
+                                && RecompPage.RowEnabled(page.Lens) && !RecompPage.RowEnabled(page.BarrelStrength) && RecompPage.RowEnabled(page.SpectatorResolution) && RecompPage.RowEnabled(page.SpectatorMsaa) && RecompPage.RowEnabled(page.Preview)
                                 && RecompPage.RowEnabled(page.MotionBlur) && RecompPage.RowEnabled(page.DepthOfField) && RecompPage.RowEnabled(page.Shake) && RecompPage.RowEnabled(page.ScreenEffects);
                 Check("7 spectator on: non-XR camera to the display after the Head, Head's mask / post / volumes, FOV 75; rows switch", camOk && statesOk,
                     $"eye {cam.stereoTargetEye}, xr {cd?.allowXRRendering}, target {(cam.targetTexture != null ? "texture" : "display")}, depth {cam.depth} (head {head.depth}), " +
@@ -730,6 +733,7 @@ namespace PortTest
             yield return RenderCanvas(conf.transform as RectTransform, refPng);
             bool images = File.Exists(pagePng) && new FileInfo(pagePng).Length > 0 && File.Exists(refPng) && new FileInfo(refPng).Length > 0;
             string gPng = Path.Combine(outDir, "porttest_recomp_graphics.png");
+            string hPng = Path.Combine(outDir, "porttest_recomp_haptics.png");
             if (gpage != null)
             {
                 vendOS.NavigateAppState(conf, new ConfiguRApp.SettingsAppState(RecompPage.GraphicsKey));
@@ -737,8 +741,15 @@ namespace PortTest
                 yield return RenderCanvas(conf.transform as RectTransform, gPng);
                 images &= File.Exists(gPng) && new FileInfo(gPng).Length > 0;
             }
-            Check("14 page images written (compare by eye)", images, $"{pagePng}; graphics {gPng}; reference (tab '{conf.PortHomeTab}') {refPng}");
-            yield return HandleChecks(vendOS, conf, page, gpage);
+            if (hpage != null)
+            {
+                vendOS.NavigateAppState(conf, new ConfiguRApp.SettingsAppState(RecompPage.HapticsKey));
+                yield return Frames(3);
+                yield return RenderCanvas(conf.transform as RectTransform, hPng);
+                images &= File.Exists(hPng) && new FileInfo(hPng).Length > 0;
+            }
+            Check("14 page images written (compare by eye)", images, $"{pagePng}; graphics {gPng}; haptics {hPng}; reference (tab '{conf.PortHomeTab}') {refPng}");
+            yield return HandleChecks(vendOS, conf, page, gpage, hpage);
             vendOS.NavigateHome();
         }
 
@@ -769,13 +780,14 @@ namespace PortTest
             return hx - lx;
         }
 
-        // every fixed-option row on our three tabs and two of the game's own: handle under the selected label at the
+        // every fixed-option row on our four tabs and two of the game's own: handle under the selected label at the
         // default, the first and the last option (within 3 canvas units)
-        IEnumerator HandleChecks(VendOSApp vendOS, ConfiguRApp conf, RecompPage.Page page, RecompPage.Page gpage)
+        IEnumerator HandleChecks(VendOSApp vendOS, ConfiguRApp conf, RecompPage.Page page, RecompPage.Page gpage, RecompPage.Page hpage)
         {
             var rows = new List<(string tab, string name, FixedVendOSSlider row)>();
             foreach (var kv in page.Rows) if (kv.Value is FixedVendOSSlider f) rows.Add((Array.IndexOf(RecompPage.RowOrder, kv.Key) >= 0 ? RecompPage.Key : RecompPage.SpectatorKey, kv.Key, f));
             if (gpage != null) foreach (var kv in gpage.Rows) if (kv.Value is FixedVendOSSlider f) rows.Add((RecompPage.GraphicsKey, kv.Key, f));
+            if (hpage != null) foreach (var kv in hpage.Rows) if (kv.Value is FixedVendOSSlider f) rows.Add((RecompPage.HapticsKey, kv.Key, f));
             // the game's own rows (Locomotion: Teleport Mode, Turn Mode) as the reference
             var game = new List<(string tab, string name, FixedVendOSSlider row)>();
             foreach (var key in conf.PortTabs.Keys)
@@ -2566,10 +2578,12 @@ namespace PortTest
             // on the row count once Foveated Rendering was added). Rows whose default is not labeled "Quest (...)": the
             // default option's own label
             string[] names = { "LOD Distance", "Render Scale", "Anti-Aliasing", "Anisotropic Filtering", "Texture Quality", "Foveated Rendering",
-                               "Foveation Follows Eyes", "Reset to Quest Defaults" };
+                               "Foveation Follows Eyes", "HDR Precision", "Color LUT", "Mesh Detail", "Per-Object Lights",
+                               "Soft Particles", "RT Reflections", "Weapon VFX", "Muzzle Light", "Reset to Quest Defaults" };
             Type[] types = { typeof(FixedVendOSSlider), typeof(FreeVendOSSlider), typeof(FixedVendOSSlider), typeof(FixedVendOSSlider), typeof(FixedVendOSSlider),
-                             typeof(FixedVendOSSlider), typeof(VendOSToggle), typeof(Button) };
-            var plainDefault = new Dictionary<string, string> { { "Texture Quality", "Full Res" }, { "Foveated Rendering", "Off" } };
+                             typeof(FixedVendOSSlider), typeof(VendOSToggle), typeof(FixedVendOSSlider), typeof(FixedVendOSSlider), typeof(FixedVendOSSlider),
+                             typeof(FixedVendOSSlider), typeof(VendOSToggle), typeof(VendOSToggle), typeof(FixedVendOSSlider), typeof(FixedVendOSSlider), typeof(Button) };
+            var plainDefault = new Dictionary<string, string> { { "Texture Quality", "Full Res" }, { "Foveated Rendering", "Off" }, { "Weapon VFX", "Standard" }, { "Muzzle Light", "Standard" } };
             var detail = new List<string>();
             bool ok = g.Rows.Count == names.Length && string.Join("|", names) == string.Join("|", RecompPage.GraphicsRowOrder);
             if (!ok) detail.Add($"rows {g.Rows.Count} ({string.Join(", ", g.Rows.Select(kv => kv.Key))}), expected {names.Length}");
@@ -2581,16 +2595,22 @@ namespace PortTest
                 if (r is FreeVendOSSlider f) { string ro = RecompPage.StepText(f); one &= Mathf.Approximately(ValueOf(f), 0f) && ro != null && ro.StartsWith("Quest (") && SliderOf(f).wholeNumbers; detail.Add($"{names[i]} '{ro}'"); }
                 else if (r is FixedVendOSSlider p && plainDefault.TryGetValue(names[i], out string want))
                 {
-                    // Texture Quality's default, Full Res, is at the right (the bar full); Foveated Rendering's, Off, at the left
+                    // Texture Quality's default, Full Res, is at the right (the bar full); Foveated Rendering's, Off, at the left;
+                    // Weapon VFX and Muzzle Light default to Standard (index 1).
                     var ol = OptionLabels(p);
-                    int at = names[i] == "Texture Quality" ? ol.Count - 1 : 0;
+                    int at = names[i] == "Texture Quality" ? ol.Count - 1
+                        : (names[i] == "Weapon VFX" || names[i] == "Muzzle Light") ? 1 : 0;
                     string l0 = ol.Count > 0 ? TextOf(ol[at]) : null;
                     one &= Mathf.Approximately(ValueOf(p), at) && l0 == want;
                     detail.Add($"{names[i]} {ValueOf(p)} '{l0}'");
                 }
                 else if (r is VendOSToggle tg)
                 {
-                    one &= tg.IsOn == new RecompSettings().foveationEyeTracking;
+                    var dflt = new RecompSettings();
+                    bool wantOn = names[i] == RecompPage.RowFoveationEyes ? dflt.foveationEyeTracking
+                        : names[i] == RecompPage.RowSoftParticles ? dflt.softParticles
+                        : dflt.realtimeReflectionProbes;
+                    one &= tg.IsOn == wantOn;
                     detail.Add($"{names[i]} {(tg.IsOn ? "On" : "Off")}");
                 }
                 else if (r is FixedVendOSSlider x)
@@ -2622,14 +2642,24 @@ namespace PortTest
             int aaWant = g.MsaaOptions[aaIdx];
             SetValue(g.AntiAliasing, aaIdx);
             SetValue(g.Anisotropic, 1f);
+            SetValue(g.HdrPrecision, 1f);
+            SetValue(g.ColorLut, 1f);
+            SetValue(g.MeshDetail, 1f);
+            g.SoftParticles.ToggleOn();
+            g.RealtimeReflections.ToggleOn();
             yield return Frames(3);
             var now = RecompGraphics.Read();
             bool lodOk = Mathf.Approximately(now.lodBias, before.lodBias * 3f);
             bool rsOk = a != null && Mathf.Approximately(a.renderScale, rsWant);
             bool aaOk = a != null && a.msaaSampleCount == aaWant;
             bool anOk = QualitySettings.anisotropicFiltering == AnisotropicFiltering.ForceEnable;
-            Check("G4 rows change their engine values (lodBias x3, URP renderScale, URP MSAA, anisotropic forced)", lodOk && rsOk && aaOk && anOk,
-                $"lodBias {now.lodBias} (want {before.lodBias * 3f}), renderScale {now.renderScale} (want {rsWant}), msaa {now.msaa} (want {aaWant}), aniso {now.anisotropic}; " +
+            bool extraOk = a != null && a.hdrColorBufferPrecision == UnityEngine.Rendering.Universal.HDRColorBufferPrecision._64Bits
+                && a.colorGradingLutSize == 64
+                && Mathf.Approximately(QualitySettings.meshLodThreshold, RecompGraphics.MeshLodThresholds[1])
+                && QualitySettings.softParticles
+                && QualitySettings.realtimeReflectionProbes;
+            Check("G4 rows change their engine values (lodBias x3, URP renderScale, URP MSAA, anisotropic forced, HDR/LUT/MeshLOD/SoftParticles/RTProbes)", lodOk && rsOk && aaOk && anOk && extraOk,
+                $"lodBias {now.lodBias} (want {before.lodBias * 3f}), renderScale {now.renderScale} (want {rsWant}), msaa {now.msaa} (want {aaWant}), aniso {now.anisotropic}, extraOk {extraOk}; " +
                 $"LOD option {ValueOf(g.LodDistance)}, render scale read-out '{RecompPage.StepText(g.RenderScale)}', AA option {ValueOf(g.AntiAliasing)}; stored {RecompSettings.Current}");
             if (xr) Check("G4b XR eye-buffer scale follows Render Scale", Mathf.Approximately(XRSettings.eyeTextureResolutionScale, rsWant), $"eyeTextureResolutionScale {XRSettings.eyeTextureResolutionScale}");
             else Skip("G4b XR eye-buffer scale follows Render Scale", "no XR display");
@@ -2638,7 +2668,9 @@ namespace PortTest
             g.Reset.onClick.Invoke();
             yield return Frames(3);
             var afterReset = RecompGraphics.Read();
-            bool widgets = Mathf.Approximately(ValueOf(g.LodDistance), 0f) && Mathf.Approximately(ValueOf(g.RenderScale), 0f) && Mathf.Approximately(ValueOf(g.AntiAliasing), g.MsaaOptions.IndexOf(0)) && Mathf.Approximately(ValueOf(g.Anisotropic), 0f) && Mathf.Approximately(ValueOf(g.TextureQuality), RecompGraphics.TextureSliderIndex(0));
+            bool widgets = Mathf.Approximately(ValueOf(g.LodDistance), 0f) && Mathf.Approximately(ValueOf(g.RenderScale), 0f) && Mathf.Approximately(ValueOf(g.AntiAliasing), g.MsaaOptions.IndexOf(0)) && Mathf.Approximately(ValueOf(g.Anisotropic), 0f) && Mathf.Approximately(ValueOf(g.TextureQuality), RecompGraphics.TextureSliderIndex(0))
+                && Mathf.Approximately(ValueOf(g.HdrPrecision), 0f) && Mathf.Approximately(ValueOf(g.ColorLut), 0f) && Mathf.Approximately(ValueOf(g.MeshDetail), 0f) && Mathf.Approximately(ValueOf(g.AdditionalLights), g.AdditionalLightOptions.IndexOf(0))
+                && !g.SoftParticles.IsOn && !g.RealtimeReflections.IsOn;
             Check("G5 'Reset to Quest Defaults' restores every engine value, setting and widget", afterReset.SameAs(before) && RecompSettings.Current.GraphicsAreDefault && widgets && !RecompGraphics.AnyOverride,
                 $"after reset {afterReset} | start {before}; settings default {RecompSettings.Current.GraphicsAreDefault}; widgets at 'Quest' {widgets}");
 

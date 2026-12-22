@@ -75,6 +75,7 @@ support for it.
   overlay and game recording off for it.
 - `RETUBED.exe --desktop` starts without VR (you can only look around). Use it to check that the game itself runs.
 - `RETUBED.exe --check` checks the game folder without starting the game.
+- **High display/graphics settings prevent startup:** open **Graphics** in the launcher and press **Reset graphics**, or pick **Play (Safe Graphics)** from the **Play** menu arrow (or run `RETUBED.exe -pcvr-safe-graphics`). After two consecutive failed boots with custom graphics or display settings, the game automatically resets graphics to safe Quest defaults and Borderless Windowed. None of these recovery options touch your saves or Vault.
 
 ## The pre-order pack
 
@@ -185,6 +186,9 @@ When the game needs more graphics memory than your card has, the picture slows d
 - A lower *Render Scale* or *Anti-Aliasing* also needs less memory.
 - To try a setting for one start only, start the game with `RETUBED.exe -- -pcvr-texture-quality half`. You can also
   use `quarter`, `eighth`, or `full`. The saved setting does not change.
+- If high *Render Scale*, *Anti-Aliasing*, or other graphics settings stop the game from opening at all, open **Graphics**
+  in the RETUBED launcher and press **Reset graphics**, or use **Play (Safe Graphics)** (`-pcvr-safe-graphics`) from the
+  **Play** menu. Your saves and Vault are never touched.
 
 ## Controllers do not work with an eye tracker
 
@@ -204,8 +208,9 @@ If your controllers still do not work while eye tracking is on:
 
 ## Hands at a wrong angle
 
-For controllers that SteamVR reports as Touch although they are not (PICO 4 Ultra, Steam Frame), add an offset after
-`--`: `RETUBED.exe -- -pcvr-controller-offset the headset vendor=-15,0,0,0,0,0`.
+For controllers that SteamVR reports as Touch although they are not (for example PICO 4 Ultra), add an offset after
+`--`: `RETUBED.exe -- -pcvr-controller-offset oculus=-15,0,0,0,0,0`. When SteamVR presents Steam Frame controllers as
+Touch, use `RETUBED.exe -- -pcvr-controller-profile steamframe` to apply the built-in `-15°` grip angle.
 
 ## Valve Index and Steam Frame: grabbing and fingers
 

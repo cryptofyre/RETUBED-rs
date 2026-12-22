@@ -1,0 +1,18 @@
+# Rust build & installer output
+recomp-rs/target/
+
+# Local Unity / launcher workspace artifacts
+Library/
+Logs/
+Temp/
+Obj/
+recompdata/
+
+# Python caches
+**/__pycache__/
+*.pyc
+*.pyo
+
+# OS clutter
+.DS_Store
+Thumbs.db

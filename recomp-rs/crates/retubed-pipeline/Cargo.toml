@@ -1,0 +1,24 @@
+[package]
+name = "retubed-pipeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+rayon.workspace = true
+regex.workspace = true
+retubed-assemble.workspace = true
+retubed-compile.workspace = true
+retubed-content.workspace = true
+retubed-core.workspace = true
+retubed-derive.workspace = true
+retubed-patch.workspace = true
+retubed-sanitize.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+walkdir.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -96,6 +96,15 @@ def texture_groups(q):
     return out
 
 
+def ensure_pc_solver(phys):
+    """Upgrade PhysicsManager solver type from PGS (0) to Temporal Gauss-Seidel (1) for PC stability.
+    Returns True if modified."""
+    if 'm_SolverType' in phys and phys['m_SolverType'] != 1:
+        phys['m_SolverType'] = 1
+        return True
+    return False
+
+
 def _pstr(s):
     b = s.encode('utf-8')
     return struct.pack('<I', len(b)) + b
@@ -140,7 +149,7 @@ def current(data_dir):
     return out
 
 
-def apply(data_dir, values, keep_orig=True, texture_groups=TEXTURE_GROUPS):
+def apply(data_dir, values, keep_orig=True, texture_groups=TEXTURE_GROUPS, pc_solver=False):
     p, raw, env, sf = _load(data_dir)
     before = {pid: o.get_raw_data() for pid, o in sf.objects.items()}
     changed = []
@@ -152,6 +161,8 @@ def apply(data_dir, values, keep_orig=True, texture_groups=TEXTURE_GROUPS):
             for k, v in values[t].items():
                 if k not in d: sys.exit(f'{t}.{k} not in this player\'s {t}')
                 d[k] = v
+            if t == 'PhysicsManager' and pc_solver:
+                ensure_pc_solver(d)
             o.save_typetree(d); changed.append(t)
         elif t == 'QualitySettings' and texture_groups:
             d = o.read_typetree()
@@ -230,7 +241,7 @@ def main():
         diff += [f'QualitySettings group {g}' for g in TEXTURE_GROUPS if g not in got.get('textureGroups', {})]
         print('player has the APK\'s settings' if not diff else f'differs: {diff}'); sys.exit(1 if diff else 0)
     elif cmd == 'neutral':
-        print('changed:', apply(sys.argv[2], dict(NEUTRAL, bundleVersion=PLACEHOLDER), texture_groups=()))
+        print('changed:', apply(sys.argv[2], dict(NEUTRAL, bundleVersion=PLACEHOLDER), texture_groups=(), pc_solver=False))
     else:
         sys.exit(__doc__)
 

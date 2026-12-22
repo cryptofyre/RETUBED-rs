@@ -57,6 +57,9 @@ namespace PortTest
         /// <summary>The headset is a PlayStation VR2 (by the system's name or the PSVR2 toolkit).</summary>
         public static bool SenseSystem { get; private set; }
 
+        /// <summary>The headset is a Valve Steam Frame / Deckard / Roy (by the OpenXR system name).</summary>
+        public static bool SteamFrameSystem { get; private set; }
+
         /// <summary>The Sense thumb is in use for hands seen as the Touch profile.</summary>
         public static bool Active => SwitchMode == Mode.On || (SwitchMode == Mode.Auto && SenseSystem);
 
@@ -99,6 +102,13 @@ namespace PortTest
             return n.Contains("playstation_vr2") || n.Contains("playstation vr2") || n.Contains("psvr2") || n.Contains("ps vr2");
         }
 
+        /// <summary>Whether an OpenXR system name is a Valve Steam Frame / Deckard / Roy headset.</summary>
+        public static bool IsSteamFrameSystemName(string name)
+        {
+            string n = (name ?? "").ToLowerInvariant();
+            return n.Contains("steam_frame") || n.Contains("steam frame") || n.Contains("steamframe") || n.Contains("deckard") || n.Contains("roy");
+        }
+
         /// <summary>Probe seam: decide by this system name instead of the runtime's (null: the runtime's again).</summary>
         public static void SetTestSystem(string name)
         {
@@ -110,7 +120,11 @@ namespace PortTest
         static void Decide()
         {
             bool was = Active;
+            bool wasSf = SteamFrameSystem;
             SenseSystem = testing ? IsSenseSystemName(testSystem) : (IsSenseSystemName(SystemName) || ToolkitConnected());
+            SteamFrameSystem = testing ? IsSteamFrameSystemName(testSystem) : IsSteamFrameSystemName(SystemName);
+            ControllerProfiles.AutoSteamFrame = SteamFrameSystem;
+            if (SteamFrameSystem != wasSf) ControllerProfiles.ResetState();
             if (Active != was) RecompFingers.Refresh();
         }
 

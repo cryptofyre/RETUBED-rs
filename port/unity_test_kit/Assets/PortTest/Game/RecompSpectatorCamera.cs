@@ -207,7 +207,7 @@ namespace PortTest
             Camera.nearClipPlane = h.nearClipPlane;
             Camera.farClipPlane = h.farClipPlane;
             Camera.allowHDR = h.allowHDR;
-            Camera.allowMSAA = h.allowMSAA;
+            Camera.allowMSAA = RecompSpectatorLens.EffectiveMsaa(RecompSettings.Current, h, GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset) > 1;
             Camera.useOcclusionCulling = h.useOcclusionCulling;
             Camera.depth = Mathf.Max(SpectatorDepth, h.depth + 1f);
             if (h.TryGetComponent(out UniversalAdditionalCameraData hd))
@@ -344,7 +344,11 @@ namespace PortTest
             }
             else if (!RecompSpectatorFx.ShakeEnabled) RecompSpectatorFx.ClearShake();
             transform.SetPositionAndRotation(pos, rot);
-            if (fx != null) fx.UpdateFx(s);
+            if (fx != null)
+            {
+                if (!Active || Camera.enabled) fx.UpdateFx(s);
+                else if (s.cameraShake) fx.PollPlayerHit(s);
+            }
         }
     }
 }

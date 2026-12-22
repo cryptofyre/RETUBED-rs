@@ -1,0 +1,32 @@
+[package]
+name = "retubed-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "retubed-recomp"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+hex.workspace = true
+rayon.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+walkdir.workspace = true
+zip.workspace = true
+retubed-core.workspace = true
+retubed-formats.workspace = true
+retubed-derive.workspace = true
+retubed-sanitize.workspace = true
+retubed-patch.workspace = true
+retubed-compile.workspace = true
+retubed-assemble.workspace = true
+retubed-pipeline.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

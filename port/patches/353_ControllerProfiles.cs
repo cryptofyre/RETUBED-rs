@@ -38,10 +38,11 @@ namespace Footlong.PortCompat
 			Cosmos,
 			Focus3,
 			Pico4,
-			Simple
+			Simple,
+			SteamFrame
 		}
 
-		public static readonly string[] Keys = { "unknown", "oculus", "metaplus", "metapro", "index", "vive", "wmr", "hpg2", "cosmos", "focus3", "pico4", "simple" };
+		public static readonly string[] Keys = { "unknown", "oculus", "metaplus", "metapro", "index", "vive", "wmr", "hpg2", "cosmos", "focus3", "pico4", "simple", "steamframe" };
 
 		public static string Key(Profile p)
 		{
@@ -73,6 +74,10 @@ namespace Footlong.PortCompat
 		/// <summary>The profile of a legacy XR device of the Unity OpenXR plugin: InputDevice.name is the profile
 		/// feature's ActionMapConfig.localizedName (com.unity.xr.openxr 1.16.1, Runtime/Features/Interactions, and the
 		/// kit's PortOpenXRProfiles for Cosmos / Focus 3 / Pico).</summary>
+		/// <summary>When true (set by RecompSenseThumb when the OpenXR system name identifies Steam Frame / Deckard / Roy),
+		/// controllers emulated as Oculus Touch are promoted to Profile.SteamFrame unless a profile was forced on the CLI.</summary>
+		public static bool AutoSteamFrame { get; set; }
+
 		public static Profile Detect(string name, string manufacturer)
 		{
 			if (ForcedProfile.HasValue)
@@ -86,19 +91,23 @@ namespace Footlong.PortCompat
 			}
 			if (n.Contains("touch plus"))
 			{
-				return Profile.MetaPlus;
+				return AutoSteamFrame ? Profile.SteamFrame : Profile.MetaPlus;
 			}
 			if (n.Contains("touch pro") || n.Contains("pro touch"))
 			{
-				return Profile.MetaPro;
+				return AutoSteamFrame ? Profile.SteamFrame : Profile.MetaPro;
 			}
 			if (n.Contains("oculus touch") || n.Contains("touch controller"))
 			{
-				return Profile.Oculus;
+				return AutoSteamFrame ? Profile.SteamFrame : Profile.Oculus;
 			}
 			if (n.Contains("index controller"))
 			{
 				return Profile.Index;
+			}
+			if (n.Contains("steam frame") || n.Contains("frame controller") || n.Contains("deckard") || n.Contains("roy"))
+			{
+				return Profile.SteamFrame;
 			}
 			if (n.Contains("cosmos"))
 			{
@@ -218,7 +227,9 @@ namespace Footlong.PortCompat
 
 		/// <summary>Built-in table (Unity axes, LEFT hand; the right hand is mirrored). Evidence: NOTES.md section 3,
 		/// tools/pose_check.py. Index and Vive wand: SteamVR has no openxr_grip for them and reports its legacy 'grip'
-		/// component; measured against the controllers' handles relative to Touch.</summary>
+		/// component; measured against the controllers' handles relative to Touch. Steam Frame (Roy): Euler(-17.5, 0, 0)
+		/// matches Valve's -17.6 deg CAD handle pitch, and (0, +0.010, +0.028) clears the bulky bumpers for short-magazine reloads
+		/// while keeping X = 0 for straight two-handed rifle alignment.</summary>
 		public static Correction BuiltIn(Profile p)
 		{
 			switch (p)
@@ -227,6 +238,8 @@ namespace Footlong.PortCompat
 				return new Correction { euler = new Vector3(-10f, 0f, 0f), position = new Vector3(0f, 0f, 0.020f) };
 			case Profile.Vive:
 				return new Correction { euler = new Vector3(-9f, 0f, 0f), position = Vector3.zero };
+			case Profile.SteamFrame:
+				return new Correction { euler = new Vector3(-17.5f, 0f, 0f), position = new Vector3(0f, 0.010f, 0.028f) };
 			default:
 				return default;
 			}
@@ -637,7 +650,7 @@ namespace Footlong.PortCompat
 
 		private static bool MenuFromEitherHand(Profile p)
 		{
-			return p == Profile.Vive || p == Profile.Wmr || p == Profile.Simple;
+			return p == Profile.Vive || p == Profile.Wmr || p == Profile.Simple || p == Profile.SteamFrame;
 		}
 
 		// tunables (command line)
@@ -727,6 +740,18 @@ namespace Footlong.PortCompat
 				// select (Unity: PrimaryButton) is the only button: it is the trigger (fire / UI); no grab, no stick
 				v.trigger = v.primary ? 1f : 0f;
 				v.primary = false;
+				break;
+			case Profile.SteamFrame:
+				// Valve's SteamFrameControllerProfile exposes PrimaryButtonTouch / SecondaryButtonTouch while
+				// PortSteamFrameProfile exposes Unity's legacy PrimaryTouch / SecondaryTouch.
+				if (!s.TryGetBool("PrimaryTouch", out bool _) && s.TryGetBool("PrimaryButtonTouch", out bool sfPrimaryTouch))
+				{
+					v.primaryTouch |= sfPrimaryTouch;
+				}
+				if (!s.TryGetBool("SecondaryTouch", out bool _) && s.TryGetBool("SecondaryButtonTouch", out bool sfSecondaryTouch))
+				{
+					v.secondaryTouch |= sfSecondaryTouch;
+				}
 				break;
 			}
 			SynthesizeTouch(s, ref v);

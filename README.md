@@ -1,6 +1,6 @@
-# RETUBED
+# RETUBED-rs
 
-**RETUBED** is a native PC VR recompilation of the Meta Quest game *Hot Dogs, Horseshoes & Hand Grenades 2*. It is built on your PC from your own copy of the game, and plays in any OpenXR headset at your PC's resolution and frame rate.
+**RETUBED-rs** is a PC-first fork of [TimBuckrue/RETUBED](https://github.com/TimBuckrue/RETUBED) — a native PC VR recompilation of the Meta Quest game *Hot Dogs, Horseshoes & Hand Grenades 2* — featuring a native Rust recompiler & launcher (`recomp-rs`), standalone Unity Burst AOT compilation (x64 SSE2 + AVX2), enhanced PC physics/haptics/graphics/loading options, and the full upstream **RETUBED 0.2.20** base. It is built on your PC from your own copy of the game, and plays in any OpenXR headset at your PC's resolution and frame rate.
 
 <!-- gameplay: clips for the web page (left out of the copy inside the zip) -->
 <p align="center">
@@ -13,20 +13,12 @@
 ## Download
 
 <!-- release-links: the current release's downloads (left out of the copy inside the zip) -->
-[![Download the zip](https://img.shields.io/badge/Download-RETUBED%20v0.2.20%20(zip%2C%20196%20MB)-2ea44f?style=for-the-badge&logo=github)](../../releases/download/v0.2.20/RETUBED-v0.2.20-Windows-x64.zip)
-[![v0.2.20 Torrent](https://img.shields.io/badge/Torrent-.torrent%20file-1f6feb?style=for-the-badge&logo=bittorrent&logoColor=white)](../../raw/main/torrents/RETUBED-v0.2.20-Windows-x64.zip.torrent)
-[![v0.2.20 Magnet link](https://img.shields.io/badge/Magnet-link%20below-c93c3c?style=for-the-badge&logo=bittorrent&logoColor=white)](#magnet-link)
-
-Both give the same file. [SHA-256](../../releases/tag/v0.2.20)
-
-<details id="magnet-link">
-<summary>🧲 Magnet link</summary>
+Releases are published on [cryptofyre/RETUBED-rs/releases](https://github.com/cryptofyre/RETUBED-rs/releases).
+To build a Windows installer from source:
 
 ```
-magnet:?xt=urn:btih:1988fda653647d61843b1281e0a2f47661ad71ec&dn=RETUBED-v0.2.20-Windows-x64.zip&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=http%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.tracker.cl%3A1337%2Fannounce&tr=http%3A%2F%2Fopen.tracker.cl%3A1337%2Fannounce&tr=udp%3A%2F%2Fexodus.desync.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=http%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker-udp.gbitt.info%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.bittor.pw%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.startwork.cv%3A1337%2Fannounce&tr=http%3A%2F%2Ftracker.dler.com%3A6969%2Fannounce&tr=http%3A%2F%2Ftracker2.dler.org%3A80%2Fannounce&tr=http%3A%2F%2Ftracker.dler.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.dler.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker2.dler.org%3A80%2Fannounce&tr=udp%3A%2F%2Fretracker01-msk-virt.corbina.net%3A80%2Fannounce&tr=udp%3A%2F%2Fexplodie.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.t-rb.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.ixuexi.click%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.edkj.club%3A6969%2Fannounce&tr=https%3A%2F%2Ftracker.aburaya.live%3A443%2Fannounce&tr=https%3A%2F%2Ftrack3r.site%3A443%2Fannounce&tr=https%3A%2F%2Ft1.hloli.org%3A443%2Fannounce&tr=http%3A%2F%2Ftracker.edkj.club%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.tryhackx.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.peerfect.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.ilibr.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.farted.net%3A6969%2Fannounce&tr=udp%3A%2F%2Fmail.segso.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.ducks.party%3A1984%2Fannounce&tr=http%3A%2F%2Ftracker.renfei.net%3A8080%2Fannounce&tr=udp%3A%2F%2Ftracker.nyaa.vc%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.gmi.gd%3A6969%2Fannounce&tr=https%3A%2F%2Ftracker.pmman.tech%3A443%2Fannounce&tr=https%3A%2F%2Fht.therarbg.to%3A443%2Fannounce&tr=udp%3A%2F%2Ft.overflow.biz%3A6969%2Fannounce&tr=http%3A%2F%2Ft.overflow.biz%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.wildkat.net%3A6969%2Fannounce&tr=udp%3A%2F%2Fevan.im%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.004430.xyz%3A1337%2Fannounce&tr=https%3A%2F%2Ftracker.nekomi.cn%3A443%2Fannounce&tr=https%3A%2F%2F004430.xyz%3A443%2Fannounce&tr=http%3A%2F%2Ftracker.mywaifu.best%3A6969%2Fannounce&tr=http%3A%2F%2F004430.xyz%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.fnix.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.filemail.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftr4ck3r.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Fseedpeer.net%3A6969%2Fannounce&tr=udp%3A%2F%2Fopen.ftorrent.com%3A443%2Fannounce&tr=udp%3A%2F%2Fns575949.ip-51-222-82.net%3A6969%2Fannounce&tr=udp%3A%2F%2Fmartin-gebhardt.eu%3A25%2Fannounce&tr=https%3A%2F%2Ftracker.gcrenwp.top%3A443%2Fannounce&tr=https%3A%2F%2Ftracker.7471.top%3A443%2Fannounce&tr=https%3A%2F%2Ftr.nyacat.pw%3A443%2Fannounce&tr=http%3A%2F%2Ftracker.dhitechnical.com%3A6969%2Fannounce&tr=http%3A%2F%2Ftr.nyacat.pw%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.skynetcloud.site%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.23794.top%3A6969%2Fannounce&tr=udp%3A%2F%2Fadmin.52ywp.com%3A6969%2Fannounce&tr=https%3A%2F%2Fopen.ftorrent.com%3A443%2Fannounce&tr=http%3A%2F%2Ftracker.23794.top%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.torrents.observer%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.okade.pro%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.nyaa.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.k.vu%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.evergarden.uk%3A1914%2Fannounce&tr=udp%3A%2F%2Ftracker.cn.nyaa.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.bunk.im%3A6969%2Fannounce&tr=udp%3A%2F%2Ftr3.ysagin.top%3A2715%2Fannounce&tr=udp%3A%2F%2Ftr.btube3.com%3A2010%2Fannounce&tr=udp%3A%2F%2Fopentracker.lain.moscow%3A6969%2Fannounce&tr=udp%3A%2F%2Fkolankoalastree.newtrackon.co.nz%3A1337%2Fannounce&tr=udp%3A%2F%2Fanime-tracker.aruku.kro.kr%3A8081%2Fannounce&tr=https%3A%2F%2Ftycho.sytes.net%3A443%2Fannounce&tr=https%3A%2F%2Ftracker.foreverpirates.co%3A443%2Fannounce&tr=http%3A%2F%2Ftracker.zhuqiy.dgj055.icu%3A80%2Fannounce&tr=http%3A%2F%2Ftracker.okade.pro%3A1337%2Fannounce&tr=http%3A%2F%2Ftr.highstar.shop%3A80%2Fannounce&tr=http%3A%2F%2Fopentracker.lain.moscow%3A6969%2Fannounce&tr=http%3A%2F%2F1337.abcvg.info%3A80%2Fannounce&tr=udp%3A%2F%2Fwhybother.torrentonline.cc%3A42069%2Fannounce&tr=udp%3A%2F%2Ftracker.playground.ru%3A6969%2Fannounce&tr=udp%3A%2F%2Ft2.itrus.su%3A1212%2Fannounce&tr=udp%3A%2F%2Ft1.itrus.su%3A1212%2Fannounce&tr=udp%3A%2F%2Fipv4announce.sktorrent.eu%3A6969%2Fannounce&tr=udp%3A%2F%2Farchive.torrentonline.cc%3A42069%2Fannounce&tr=https%3A%2F%2Ft.213891.xyz%3A443%2Fannounce&ws=https%3A%2F%2Fgithub.com%2FTimBuckrue%2FRETUBED%2Freleases%2Fdownload%2Fv0.2.20%2FRETUBED-v0.2.20-Windows-x64.zip
+python recomp-rs/installer/build_setup.py --fetch-release
 ```
-
-</details>
 <!-- /release-links -->
 
 ## Quick start
@@ -121,15 +113,9 @@ AI was used heavily to speed up development. Some features pertaining to specifi
 - Claude Opus 5.5
 - Qwen3.8-Flash-Next
 
-## Support
-
-RETUBED is free and always will be. If you would like to support ongoing development, you can buy me a coffee on Ko-fi. Donations are optional and unlock nothing.
-
-[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20development-ff5e5b?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/timbuckrue)
-
 ## Credits
 
-H3VR2 is made by RUST LTD. Code recovery uses the Rewind IL2CPP decompiler. Third-party code and its licenses are listed in [NOTICE.md](NOTICE.md).
+Forked from upstream [TimBuckrue/RETUBED](https://github.com/TimBuckrue/RETUBED). H3VR2 is made by RUST LTD. Code recovery uses the Rewind IL2CPP decompiler. Third-party code and its licenses are listed in [NOTICE.md](NOTICE.md).
 
 RETUBED is an unofficial, independent fan project, not affiliated with or endorsed by RUST LTD, Meta, or Unity. No game files, keys, prebuilt game executables, or saves are distributed. RETUBED's own code is under the [MIT license](LICENSE).
 

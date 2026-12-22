@@ -42,8 +42,10 @@ namespace PortTest
     public static class RecompGraphics
     {
         public static readonly float[] LodScales = { 1f, 1.5f, 2f, 3f, 4f, 8f };
+        public static readonly float[] MeshLodThresholds = { 1f, 0.5f, 0.25f, 0f };
         static readonly float[] RenderScaleSteps = { 0.8f, 1f, 1.2f, 1.4f, 1.6f, 1.8f, 2f };
         static readonly int[] MsaaSteps = { 1, 2, 4, 8 };
+        static readonly int[] AdditionalLightSteps = { 4, 6, 8 };
 
         public struct Snapshot
         {
@@ -55,15 +57,25 @@ namespace PortTest
             public float renderScale;
             public int msaa;
             public float eyeTextureScale;
+            public HDRColorBufferPrecision hdrPrecision;
+            public int colorGradingLutSize;
+            public float meshLodThreshold;
+            public int maxAdditionalLights;
+            public bool softParticles;
+            public bool realtimeReflectionProbes;
 
             // eyeTextureScale is left out: with XR running URP writes it from renderScale every frame (derived, logged only)
             public bool SameAs(Snapshot o) =>
                 lodBias == o.lodBias && maximumLODLevel == o.maximumLODLevel && mipmapLimit == o.mipmapLimit && anisotropic == o.anisotropic
-                && qualityAntiAliasing == o.qualityAntiAliasing && renderScale == o.renderScale && msaa == o.msaa;
+                && qualityAntiAliasing == o.qualityAntiAliasing && renderScale == o.renderScale && msaa == o.msaa
+                && hdrPrecision == o.hdrPrecision && colorGradingLutSize == o.colorGradingLutSize
+                && Mathf.Approximately(meshLodThreshold, o.meshLodThreshold) && maxAdditionalLights == o.maxAdditionalLights
+                && softParticles == o.softParticles && realtimeReflectionProbes == o.realtimeReflectionProbes;
 
             public override string ToString() =>
                 $"lodBias {lodBias:0.###}, maxLOD {maximumLODLevel}, mipLimit {mipmapLimit}, aniso {anisotropic}, QS.antiAliasing {qualityAntiAliasing}, " +
-                $"URP renderScale {renderScale:0.###}, URP msaa {msaa}, XR eyeTextureScale {eyeTextureScale:0.###}";
+                $"URP renderScale {renderScale:0.###}, URP msaa {msaa}, XR eyeTextureScale {eyeTextureScale:0.###}, " +
+                $"HDR {hdrPrecision}, LUT {colorGradingLutSize}, meshLod {meshLodThreshold:0.###}, maxAddLights {maxAdditionalLights}, softParticles {softParticles}, rtProbes {realtimeReflectionProbes}";
         }
 
         public static UniversalRenderPipelineAsset Asset => GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
@@ -81,6 +93,12 @@ namespace PortTest
                 renderScale = a != null ? a.renderScale : -1f,
                 msaa = a != null ? a.msaaSampleCount : -1,
                 eyeTextureScale = XRSettings.eyeTextureResolutionScale,
+                hdrPrecision = a != null ? a.hdrColorBufferPrecision : HDRColorBufferPrecision._32Bits,
+                colorGradingLutSize = a != null ? a.colorGradingLutSize : -1,
+                meshLodThreshold = QualitySettings.meshLodThreshold,
+                maxAdditionalLights = a != null ? a.maxAdditionalLightsCount : -1,
+                softParticles = QualitySettings.softParticles,
+                realtimeReflectionProbes = QualitySettings.realtimeReflectionProbes,
             };
         }
 
@@ -88,6 +106,7 @@ namespace PortTest
         public static Snapshot Base { get; private set; }
         static bool haveBase;
         static bool lodOver, scaleOver, msaaOver, anisoOver, texOver;
+        static bool hdrOver, lutOver, meshLodOver, lightsOver, softParticlesOver, reflProbesOver;
 
         public static void CaptureBase()
         {
@@ -161,6 +180,52 @@ namespace PortTest
         }
 
         public static readonly string[] AnisotropicLabels = { "Quest (Per Texture)", "Forced On" };
+
+        public static string[] HdrPrecisionLabels()
+        {
+            CaptureBase();
+            return new[] { Base.hdrPrecision == HDRColorBufferPrecision._64Bits ? "Quest (64-bit)" : "Quest (32-bit)", "64-bit" };
+        }
+
+        public static string[] ColorLutLabels()
+        {
+            CaptureBase();
+            return new[] { $"Quest ({Base.colorGradingLutSize})", "64" };
+        }
+
+        public static string[] MeshLodLabels()
+        {
+            CaptureBase();
+            return new[]
+            {
+                $"Quest ({Base.meshLodThreshold.ToString("0.0#", CultureInfo.InvariantCulture)})",
+                "High (0.5)",
+                "Ultra (0.25)",
+                "Max (0.0)",
+            };
+        }
+
+        public static int MeshLodIndex()
+        {
+            int i = Array.FindIndex(MeshLodThresholds, x => Mathf.Approximately(x, RecompSettings.Current.meshLodThreshold));
+            return i < 0 ? 0 : i;
+        }
+
+        public static List<int> AdditionalLightOptions()
+        {
+            CaptureBase();
+            var l = new List<int> { 0 };
+            foreach (var x in AdditionalLightSteps) if (x != Base.maxAdditionalLights) l.Add(x);
+            l.Sort((a, b) => (a == 0 ? Base.maxAdditionalLights : a).CompareTo(b == 0 ? Base.maxAdditionalLights : b));
+            return l;
+        }
+
+        public static string[] AdditionalLightLabels(List<int> opts)
+        {
+            var a = new string[opts.Count];
+            for (int i = 0; i < a.Length; i++) a[i] = opts[i] == 0 ? $"Quest ({Base.maxAdditionalLights})" : opts[i].ToString(CultureInfo.InvariantCulture);
+            return a;
+        }
 
         // ------------------------------------------------------------------ texture quality
 
@@ -361,17 +426,85 @@ namespace PortTest
                     a.msaaSampleCount = Base.msaa;
                     msaaOver = false;
                 }
+                // HDR color buffer precision
+                if (s.hdr64Bit)
+                {
+                    if (a.hdrColorBufferPrecision != HDRColorBufferPrecision._64Bits) a.hdrColorBufferPrecision = HDRColorBufferPrecision._64Bits;
+                    hdrOver = true;
+                }
+                else if (hdrOver)
+                {
+                    a.hdrColorBufferPrecision = Base.hdrPrecision;
+                    hdrOver = false;
+                }
+                // color grading LUT size
+                if (s.colorLut64)
+                {
+                    if (a.colorGradingLutSize != 64) a.colorGradingLutSize = 64;
+                    lutOver = true;
+                }
+                else if (lutOver)
+                {
+                    a.colorGradingLutSize = Base.colorGradingLutSize;
+                    lutOver = false;
+                }
+                // per-object additional lights (stays inside RecompLightLimits' 32-light shader cap)
+                if (s.maxAdditionalLights > 0)
+                {
+                    if (a.maxAdditionalLightsCount != s.maxAdditionalLights) a.maxAdditionalLightsCount = s.maxAdditionalLights;
+                    lightsOver = true;
+                }
+                else if (lightsOver)
+                {
+                    a.maxAdditionalLightsCount = Base.maxAdditionalLights;
+                    lightsOver = false;
+                }
             }
             // anisotropic filtering
             if (s.anisotropic == 1)
             {
                 if (QualitySettings.anisotropicFiltering != AnisotropicFiltering.ForceEnable) QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+                if (!anisoOver) Texture.SetGlobalAnisotropicFilteringLimits(16, 16);
                 anisoOver = true;
             }
             else if (anisoOver)
             {
                 QualitySettings.anisotropicFiltering = Base.anisotropic;
+                Texture.SetGlobalAnisotropicFilteringLimits(-1, -1);
                 anisoOver = false;
+            }
+            // mesh LOD threshold (Unity 6000.3)
+            if (!Mathf.Approximately(s.meshLodThreshold, 1f))
+            {
+                if (!Mathf.Approximately(QualitySettings.meshLodThreshold, s.meshLodThreshold)) QualitySettings.meshLodThreshold = s.meshLodThreshold;
+                meshLodOver = true;
+            }
+            else if (meshLodOver)
+            {
+                QualitySettings.meshLodThreshold = Base.meshLodThreshold;
+                meshLodOver = false;
+            }
+            // soft particles
+            if (s.softParticles)
+            {
+                if (!QualitySettings.softParticles) QualitySettings.softParticles = true;
+                softParticlesOver = true;
+            }
+            else if (softParticlesOver)
+            {
+                QualitySettings.softParticles = Base.softParticles;
+                softParticlesOver = false;
+            }
+            // realtime reflection probes
+            if (s.realtimeReflectionProbes)
+            {
+                if (!QualitySettings.realtimeReflectionProbes) QualitySettings.realtimeReflectionProbes = true;
+                reflProbesOver = true;
+            }
+            else if (reflProbesOver)
+            {
+                QualitySettings.realtimeReflectionProbes = Base.realtimeReflectionProbes;
+                reflProbesOver = false;
             }
             // texture quality
             try { ApplyTextureQuality(s); }
@@ -417,6 +550,6 @@ namespace PortTest
             }
         }
 
-        public static bool AnyOverride => lodOver || scaleOver || msaaOver || anisoOver || texOver;
+        public static bool AnyOverride => lodOver || scaleOver || msaaOver || anisoOver || texOver || hdrOver || lutOver || meshLodOver || lightsOver || softParticlesOver || reflProbesOver;
     }
 }

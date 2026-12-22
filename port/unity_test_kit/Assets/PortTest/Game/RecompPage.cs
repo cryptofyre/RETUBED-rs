@@ -46,7 +46,38 @@ namespace PortTest
         public const string RowTextureQuality = "Texture Quality";
         public const string RowFoveation = "Foveated Rendering";
         public const string RowFoveationEyes = "Foveation Follows Eyes";
+        public const string RowHdrPrecision = "HDR Precision";
+        public const string RowColorLut = "Color LUT";
+        public const string RowMeshDetail = "Mesh Detail";
+        public const string RowAdditionalLights = "Per-Object Lights";
+        public const string RowSoftParticles = "Soft Particles";
+        public const string RowRealtimeReflections = "RT Reflections";
         public const string RowReset = "Reset to Quest Defaults";
+        public const string HapticsKey = "recomp_haptics";
+        public const string HapticsTitle = "RETUBED Haptics";
+        public const string RowMechanicalHaptics = "Weapon Haptics";
+        public const string RowTriggerClicks = "Trigger Clicks";
+        public const string RowHapticStrength = "Haptic Strength";
+        public const string RowHapticRenderMode = "Haptic Mode";
+        public const string RowHapticUpdateMode = "Haptic Rate";
+        public const string RowFingerTracking = "Finger Tracking";
+        public const string RowPhysicsRateCap = "Physics Rate";
+        public const string RowPhysicsQuality = "Physics Quality";
+        public const string RowPropCarry = "Prop Carry";
+        public const string RowContactCompliance = "Contact Handling";
+        public const string RowFastLoading = "Fast Loading";
+        public const string RowJobWorkers = "Job Workers";
+        public const string RowWeaponVfx = "Weapon VFX";
+        public const string RowMuzzleLighting = "Muzzle Light";
+        public static readonly string[] HapticsRowOrder = { RowMechanicalHaptics, RowTriggerClicks, RowHapticStrength, RowHapticRenderMode, RowHapticUpdateMode, RowFingerTracking, RowPhysicsRateCap, RowPhysicsQuality, RowPropCarry, RowContactCompliance, RowFastLoading, RowJobWorkers };
+        public static readonly string[] FingerTrackingLabels = { "Off", "Auto", "Index" };
+        public static readonly string[] PhysicsRateCapLabels = { "Display", "72 Hz", "90 Hz", "120 Hz" };
+        public static readonly string[] PhysicsQualityLabels = RecompPhysics.SolverQualityLabels;
+        public static readonly string[] PropCarryLabels = RecompPropCarry.ModeLabels;
+        public static readonly string[] ContactComplianceLabels = RecompContactCompliance.ModeLabels;
+        public static readonly string[] JobWorkerLabels = RecompLoadBooster.JobWorkerLabels;
+        public static readonly string[] WeaponVfxLabels = RecompWeaponVfx.ModeLabels;
+        public static readonly string[] MuzzleLightingLabels = RecompMuzzleLighting.ModeLabels;
         public const string Psvr2Key = "recomp_psvr2";
         public const string Psvr2Title = "RETUBED PSVR2 (Experimental)";
         public const string RowPsvr2Triggers = "Adaptive Triggers";
@@ -54,7 +85,8 @@ namespace PortTest
         public const string RowPsvr2Rumble = "Headset Vibration";
         public const string RowPsvr2RumbleStrength = "Vibration Strength";
         public static readonly string[] Psvr2RowOrder = { RowPsvr2Triggers, RowPsvr2TriggerStrength, RowPsvr2Rumble, RowPsvr2RumbleStrength };
-        public static readonly string[] GraphicsRowOrder = { RowLodDistance, RowRenderScale, RowAntiAliasing, RowAnisotropic, RowTextureQuality, RowFoveation, RowFoveationEyes, RowReset };
+        public static readonly string[] GraphicsRowOrder = { RowLodDistance, RowRenderScale, RowAntiAliasing, RowAnisotropic, RowTextureQuality, RowFoveation, RowFoveationEyes,
+            RowHdrPrecision, RowColorLut, RowMeshDetail, RowAdditionalLights, RowSoftParticles, RowRealtimeReflections, RowWeaponVfx, RowMuzzleLighting, RowReset };
         public const float DisabledAlpha = 0.35f;
 
         public const string RowSpectator = "Spectator Camera";
@@ -77,9 +109,12 @@ namespace PortTest
         public const string RowRefresh = "Refresh Rate";
         public const string RowVSync = "VSync";
         public const string RowFrameCap = "Frame Cap";
+        public const string RowSpectatorResolution = "Render Res";
+        public const string RowSpectatorMsaa = "Spectator AA";
+        public static readonly string[] SpectatorMsaaLabels = { "Off", "2x", "Match VR" };
         // "Recomp" (window + mirror), "Recomp Spectator", then "Recomp Graphics" (last)
         public static readonly string[] RowOrder = { RowMirrorEye, RowWindowMode, RowResolution, RowRefresh, RowVSync };
-        public static readonly string[] SpectatorRowOrder = { RowSpectator, RowSmoothness, RowFov, RowEye, RowLens, RowBarrelStrength, RowFrameCap, RowPreview,
+        public static readonly string[] SpectatorRowOrder = { RowSpectator, RowSmoothness, RowFov, RowEye, RowLens, RowBarrelStrength, RowFrameCap, RowSpectatorResolution, RowSpectatorMsaa, RowPreview,
             RowMotionBlur, RowBloom, RowChromatic, RowFilmGrain, RowDepthOfField, RowShake, RowScreenEffects };
 
         public static readonly string[] EyeLabels = { "Left Eye", "Centered", "Right Eye" };
@@ -110,9 +145,10 @@ namespace PortTest
             public FixedVendOSSlider Eye, MirrorEye, WindowMode, Lens;
             public FreeVendOSSlider BarrelStrength;
             public VendOSToggle Preview;
-            public FreeVendOSSlider Resolution, Refresh, FrameCap;
+            public FreeVendOSSlider Resolution, Refresh, FrameCap, SpectatorResolution;
+            public FixedVendOSSlider SpectatorMsaa;
             public VendOSToggle VSync;
-            public string[] FrameCapLabels;
+            public string[] FrameCapLabels, SpectatorResolutionLabels;
             public string[] ResolutionLabels, RefreshLabels;
             public List<Vector2Int> Sizes;
             public List<RefreshRate> Rates;
@@ -124,6 +160,15 @@ namespace PortTest
             public FixedVendOSSlider LodDistance, AntiAliasing;   // few options: per-option labels, as the game's rows
             public FixedVendOSSlider Anisotropic, TextureQuality, Foveation;
             public VendOSToggle FoveationEyes;
+            public FixedVendOSSlider HdrPrecision, ColorLut, MeshDetail, AdditionalLights;
+            public VendOSToggle SoftParticles, RealtimeReflections;
+            public string[] HdrLabels, ColorLutLabels, MeshLodLabels, AdditionalLightLabels;
+            public List<int> AdditionalLightOptions;
+            // Recomp Haptics & Input page
+            public VendOSToggle MechanicalHaptics, TriggerClicks, FastLoading;
+            public FreeVendOSSlider HapticStrength;
+            public FixedVendOSSlider HapticRenderMode, HapticUpdateMode, FingerTracking, PhysicsRateCap, PhysicsQuality, PropCarry, ContactCompliance, JobWorkers, WeaponVfx, MuzzleLighting;
+            public string[] HapticStrengthLabels;
             public FreeVendOSSlider Psvr2TriggerStrength, Psvr2RumbleStrength;
             public Button Reset;
             public string[] LodLabels, RenderScaleLabels, MsaaLabels;
@@ -163,6 +208,7 @@ namespace PortTest
         }
 
         public static Page GraphicsFor(ConfiguRApp c) => For(c, GraphicsKey);
+        public static Page HapticsFor(ConfiguRApp c) => For(c, HapticsKey);
 
         static void Build(ConfiguRApp c)
         {
@@ -209,6 +255,19 @@ namespace PortTest
             {
                 if (i < 0 || i >= RecompSettings.FrameCapOptions.Length || RecompSettings.FrameCapOptions[i] == RecompSettings.Current.spectatorFrameCap) return false;
                 RecompSettings.Current.spectatorFrameCap = RecompSettings.FrameCapOptions[i];
+                return true;
+            });
+            p.SpectatorResolutionLabels = Array.ConvertAll(RecompSettings.SpectatorResolutionOptions, v => v <= 0 ? "Native" : v == 2160 ? "4K" : v + "p");
+            p.SpectatorResolution = StepRow(p, RowSpectatorResolution, () => p.SpectatorResolutionLabels, () => Math.Max(0, Array.IndexOf(RecompSettings.SpectatorResolutionOptions, RecompSettings.Current.spectatorResolution)), i =>
+            {
+                if (i < 0 || i >= RecompSettings.SpectatorResolutionOptions.Length || RecompSettings.SpectatorResolutionOptions[i] == RecompSettings.Current.spectatorResolution) return false;
+                RecompSettings.Current.spectatorResolution = RecompSettings.SpectatorResolutionOptions[i];
+                return true;
+            });
+            p.SpectatorMsaa = FixedRow(p, RowSpectatorMsaa, SpectatorMsaaLabels, () => Math.Max(0, Array.IndexOf(RecompSettings.SpectatorMsaaOptions, RecompSettings.Current.spectatorMsaa)), i =>
+            {
+                if (i < 0 || i >= RecompSettings.SpectatorMsaaOptions.Length || RecompSettings.SpectatorMsaaOptions[i] == RecompSettings.Current.spectatorMsaa) return false;
+                RecompSettings.Current.spectatorMsaa = RecompSettings.SpectatorMsaaOptions[i];
                 return true;
             });
             // Spectator Preview: not a setting (Off at boot, not saved; RecompPreview)
@@ -280,6 +339,7 @@ namespace PortTest
             Pages.Add(p);
             UpdateStates(p);
             BuildGraphics(c);
+            BuildHaptics(c);
             if (RecompPsvr2.Available) BuildPsvr2(c);
             Debug.Log($"[Recomp] page: '{Title}' and '{SpectatorTitle}' added as Configure tabs {c.PortTabs.Count - 2}-{c.PortTabs.Count - 1} on '{c.name}' (scene '{c.gameObject.scene.name}'), {p.Rows.Count} rows; " +
                       $"resolutions {string.Join(", ", SizeLabels(p.Sizes))}; rates {string.Join(", ", p.RefreshLabels)}; settings {RecompSettings.Current}");
@@ -372,6 +432,55 @@ namespace PortTest
                 return true;
             });
             g.FoveationEyes = ToggleRow(g, RowFoveationEyes, () => RecompSettings.Current.foveationEyeTracking, v => RecompSettings.Current.foveationEyeTracking = v);
+            g.HdrLabels = RecompGraphics.HdrPrecisionLabels();
+            g.HdrPrecision = FixedRow(g, RowHdrPrecision, g.HdrLabels, () => RecompSettings.Current.hdr64Bit ? 1 : 0, i =>
+            {
+                bool v = i == 1;
+                if (v == RecompSettings.Current.hdr64Bit) return false;
+                RecompSettings.Current.hdr64Bit = v;
+                return true;
+            });
+            g.ColorLutLabels = RecompGraphics.ColorLutLabels();
+            g.ColorLut = FixedRow(g, RowColorLut, g.ColorLutLabels, () => RecompSettings.Current.colorLut64 ? 1 : 0, i =>
+            {
+                bool v = i == 1;
+                if (v == RecompSettings.Current.colorLut64) return false;
+                RecompSettings.Current.colorLut64 = v;
+                return true;
+            });
+            g.MeshLodLabels = RecompGraphics.MeshLodLabels();
+            g.MeshDetail = FixedRow(g, RowMeshDetail, g.MeshLodLabels, RecompGraphics.MeshLodIndex, i =>
+            {
+                if (i < 0 || i >= RecompGraphics.MeshLodThresholds.Length || i == RecompGraphics.MeshLodIndex()) return false;
+                RecompSettings.Current.meshLodThreshold = RecompGraphics.MeshLodThresholds[i];
+                return true;
+            });
+            g.AdditionalLightOptions = RecompGraphics.AdditionalLightOptions();
+            g.AdditionalLightLabels = RecompGraphics.AdditionalLightLabels(g.AdditionalLightOptions);
+            g.AdditionalLights = FixedRow(g, RowAdditionalLights, g.AdditionalLightLabels, () => Math.Max(0, g.AdditionalLightOptions.IndexOf(RecompSettings.Current.maxAdditionalLights)), i =>
+            {
+                if (i < 0 || i >= g.AdditionalLightOptions.Count || g.AdditionalLightOptions[i] == RecompSettings.Current.maxAdditionalLights) return false;
+                RecompSettings.Current.maxAdditionalLights = g.AdditionalLightOptions[i];
+                return true;
+            });
+            g.SoftParticles = ToggleRow(g, RowSoftParticles, () => RecompSettings.Current.softParticles, v => RecompSettings.Current.softParticles = v);
+            g.RealtimeReflections = ToggleRow(g, RowRealtimeReflections, () => RecompSettings.Current.realtimeReflectionProbes, v => RecompSettings.Current.realtimeReflectionProbes = v);
+            g.WeaponVfx = FixedRow(g, RowWeaponVfx, WeaponVfxLabels,
+                () => RecompSettings.Current.weaponVfxMode,
+                i =>
+                {
+                    if (i < 0 || i >= WeaponVfxLabels.Length || i == RecompSettings.Current.weaponVfxMode) return false;
+                    RecompSettings.Current.weaponVfxMode = i;
+                    return true;
+                });
+            g.MuzzleLighting = FixedRow(g, RowMuzzleLighting, MuzzleLightingLabels,
+                () => RecompSettings.Current.muzzleLightingMode,
+                i =>
+                {
+                    if (i < 0 || i >= MuzzleLightingLabels.Length || i == RecompSettings.Current.muzzleLightingMode) return false;
+                    RecompSettings.Current.muzzleLightingMode = i;
+                    return true;
+                });
             // the game's button row (as Locomotion's "Calibrate Height")
             g.Reset = c.PortAddRow(GraphicsKey, c.PortSettingButtonPrefab);
             SetText(FindTmp(g.Reset), RowReset);
@@ -384,8 +493,93 @@ namespace PortTest
             g.Rows.Add(new KeyValuePair<string, Component>(RowReset, g.Reset));
             Pages.Add(g);
             UpdateStates(g);
-            Debug.Log($"[Recomp] page: '{GraphicsTitle}' added as Configure tab {c.PortTabs.Count} (last), {g.Rows.Count} rows; LOD {string.Join("/", g.LodLabels)}; " +
+            Debug.Log($"[Recomp] page: '{GraphicsTitle}' added as Configure tab {c.PortTabs.Count}, {g.Rows.Count} rows; LOD {string.Join("/", g.LodLabels)}; " +
                       $"render scale {string.Join("/", g.RenderScaleLabels)}; AA {string.Join("/", g.MsaaLabels)}; build values {RecompGraphics.Base}");
+        }
+
+        static void BuildHaptics(ConfiguRApp c)
+        {
+            var h = new Page { Owner = c, Key = HapticsKey, RowKey = HapticsKey };
+            h.Tab = c.PortAddPage(HapticsKey, HapticsTitle);
+            h.MechanicalHaptics = ToggleRow(h, RowMechanicalHaptics, () => RecompSettings.Current.mechanicalHaptics, v => RecompSettings.Current.mechanicalHaptics = v);
+            h.TriggerClicks = ToggleRow(h, RowTriggerClicks, () => RecompSettings.Current.triggerClicks, v => RecompSettings.Current.triggerClicks = v);
+            int gainSteps = Mathf.RoundToInt((RecompSettings.HapticGainMax - RecompSettings.HapticGainMin) / RecompSettings.HapticGainStep) + 1;
+            h.HapticStrengthLabels = new string[gainSteps];
+            for (int i = 0; i < gainSteps; i++)
+                h.HapticStrengthLabels[i] = Mathf.RoundToInt(RecompSettings.HapticGainMin + i * RecompSettings.HapticGainStep) + "%";
+            h.HapticStrength = StepRow(h, RowHapticStrength, () => h.HapticStrengthLabels,
+                () => Mathf.Clamp(Mathf.RoundToInt((RecompSettings.Current.hapticGain - RecompSettings.HapticGainMin) / RecompSettings.HapticGainStep), 0, h.HapticStrengthLabels.Length - 1),
+                i =>
+                {
+                    float v = RecompSettings.HapticGainMin + i * RecompSettings.HapticGainStep;
+                    if (Mathf.Approximately(v, RecompSettings.Current.hapticGain)) return false;
+                    RecompSettings.Current.hapticGain = v;
+                    return true;
+                });
+            h.HapticRenderMode = FixedRow(h, RowHapticRenderMode, RecompHapticClips.RenderModeLabels, () => RecompSettings.Current.hapticRenderMode, i =>
+            {
+                if (i < 0 || i >= RecompHapticClips.RenderModeLabels.Length || i == RecompSettings.Current.hapticRenderMode) return false;
+                RecompHapticClips.ReleaseCliSwitches();
+                RecompSettings.Current.hapticRenderMode = i;
+                return true;
+            });
+            h.HapticUpdateMode = FixedRow(h, RowHapticUpdateMode, RecompHapticClips.UpdateModeLabels, () => RecompSettings.Current.hapticUpdateMode, i =>
+            {
+                if (i < 0 || i >= RecompHapticClips.UpdateModeLabels.Length || i == RecompSettings.Current.hapticUpdateMode) return false;
+                RecompHapticClips.ReleaseCliSwitches();
+                RecompSettings.Current.hapticUpdateMode = i;
+                return true;
+            });
+            h.FingerTracking = FixedRow(h, RowFingerTracking, FingerTrackingLabels, () => RecompSettings.Current.fingerTracking, i =>
+            {
+                if (i < 0 || i >= FingerTrackingLabels.Length || i == RecompSettings.Current.fingerTracking) return false;
+                RecompSettings.Current.fingerTracking = i;
+                return true;
+            });
+            h.PhysicsRateCap = FixedRow(h, RowPhysicsRateCap, PhysicsRateCapLabels,
+                () => Math.Max(0, Array.IndexOf(RecompSettings.PhysicsRateCapOptions, RecompSettings.Current.physicsRateCap)),
+                i =>
+                {
+                    if (i < 0 || i >= RecompSettings.PhysicsRateCapOptions.Length || RecompSettings.PhysicsRateCapOptions[i] == RecompSettings.Current.physicsRateCap) return false;
+                    RecompSettings.Current.physicsRateCap = RecompSettings.PhysicsRateCapOptions[i];
+                    return true;
+                });
+            h.PhysicsQuality = FixedRow(h, RowPhysicsQuality, PhysicsQualityLabels,
+                () => RecompSettings.Current.physicsSolverQuality,
+                i =>
+                {
+                    if (i < 0 || i >= PhysicsQualityLabels.Length || i == RecompSettings.Current.physicsSolverQuality) return false;
+                    RecompSettings.Current.physicsSolverQuality = i;
+                    return true;
+                });
+            h.PropCarry = FixedRow(h, RowPropCarry, PropCarryLabels,
+                () => RecompSettings.Current.propCarryMode,
+                i =>
+                {
+                    if (i < 0 || i >= PropCarryLabels.Length || i == RecompSettings.Current.propCarryMode) return false;
+                    RecompSettings.Current.propCarryMode = i;
+                    return true;
+                });
+            h.ContactCompliance = FixedRow(h, RowContactCompliance, ContactComplianceLabels,
+                () => RecompSettings.Current.contactComplianceMode,
+                i =>
+                {
+                    if (i < 0 || i >= ContactComplianceLabels.Length || i == RecompSettings.Current.contactComplianceMode) return false;
+                    RecompSettings.Current.contactComplianceMode = i;
+                    return true;
+                });
+            h.FastLoading = ToggleRow(h, RowFastLoading, () => RecompSettings.Current.fastLoading, on => RecompSettings.Current.fastLoading = on);
+            h.JobWorkers = FixedRow(h, RowJobWorkers, JobWorkerLabels,
+                () => Math.Max(0, Array.IndexOf(RecompSettings.JobWorkerOptions, RecompSettings.Current.jobWorkerCount)),
+                i =>
+                {
+                    if (i < 0 || i >= RecompSettings.JobWorkerOptions.Length || RecompSettings.JobWorkerOptions[i] == RecompSettings.Current.jobWorkerCount) return false;
+                    RecompSettings.Current.jobWorkerCount = RecompSettings.JobWorkerOptions[i];
+                    return true;
+                });
+            Pages.Add(h);
+            UpdateStates(h);
+            Debug.Log($"[Recomp] page: '{HapticsTitle}' added as Configure tab {c.PortTabs.Count}, {h.Rows.Count} rows");
         }
 
         static Component FindTmp(Component root)
@@ -563,6 +757,8 @@ namespace PortTest
             SetRowEnabled(p.Lens, spectator);
             SetRowEnabled(p.BarrelStrength, spectator && s.lens == (int)RecompSettings.Lens.Barrel);
             SetRowEnabled(p.FrameCap, spectator);
+            SetRowEnabled(p.SpectatorResolution, spectator);
+            SetRowEnabled(p.SpectatorMsaa, spectator);
             SetRowEnabled(p.Preview, spectator);
             SetRowEnabled(p.MotionBlur, spectator);
             SetRowEnabled(p.Bloom, spectator);
@@ -577,6 +773,7 @@ namespace PortTest
             SetRowEnabled(p.Resolution, fullScreen);
             SetRowEnabled(p.Refresh, fullScreen);
             SetRowEnabled(p.TextureQuality, RecompGraphics.TexturesBuilt);
+            SetRowEnabled(p.TriggerClicks, s.mechanicalHaptics && !(RecompPsvr2.Available && s.psvr2Triggers));
         }
 
         static void SetRowEnabled(Component row, bool on)

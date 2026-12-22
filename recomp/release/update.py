@@ -57,7 +57,7 @@ import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.normpath(os.path.join(HERE, '..', '..', '..'))      # <app>
-REPO = 'TimBuckrue/RETUBED'
+REPO = 'cryptofyre/RETUBED-rs'
 FEED = 'https://api.github.com/repos/{repo}/releases?per_page=10'
 FEED_ASSET = 'RETUBED-update.json'
 AGENT = 'RETUBED-updater'
@@ -157,8 +157,10 @@ def newer(offer, have):
     a, b = version_key(offer.get('version')), version_key(have.get('version'))
     if a != b:
         return a > b
+    if have.get('native_recomp'):
+        return False
     return bool(offer.get('build_id')) and offer.get('build_id') != have.get('build_id') \
-        and str(offer.get('built', '')) >= str(have.get('built', ''))
+        and str(offer.get('built', '')) > str(have.get('built', ''))
 
 
 # ------------------------------------------------------------------------------------------------- the release page

@@ -713,7 +713,7 @@ def file_table(base, skip=LISTS):
     return sorted(rows)
 
 
-PROJECT_PAGE = 'https://github.com/TimBuckrue/RETUBED'
+PROJECT_PAGE = 'https://github.com/cryptofyre/RETUBED-rs'
 # the example folder of README.txt, in two parts: the export's leak scanner takes a drive path in the source for a leak
 EXAMPLE_FOLDER = 'C:' + '\\RETUBED'
 
@@ -865,6 +865,11 @@ def main(argv=None):
     ap.add_argument('--launcher-manifest-at-root', action='store_true',
                     help='also put recomplauncher.json at the top of the zip, next to RETUBED.exe (for when the '
                          'project is listed in RecompLauncher); by default it is only in app/')
+    ap.add_argument('--rust-gui', help='copy a pre-built native Rust retubed-gui.exe as RETUBED.exe instead of '
+                                       'compiling Retubed.cs with Roslyn')
+    ap.add_argument('--rust-recomp', help='copy a pre-built native Rust retubed-recomp.exe into app/')
+    ap.add_argument('--make-setup', action='store_true',
+                    help='also build RETUBED-Setup-v<version>-Windows-x64.exe via recomp-rs/installer/build_setup.py')
     a = ap.parse_args(argv)
     if not re.match(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$', a.version):
         raise SystemExit('--version: like 0.1.0')
@@ -899,7 +904,23 @@ def main(argv=None):
     rel = {'name': 'RETUBED', 'version': a.version, 'game_build': game_build, 'vendor': a.vendor, 'layout': layout,
            'tools': tools, 'files': 'RELEASE_FILES.tsv', 'built': time.strftime('%Y-%m-%d')}
     json.dump(rel, open(os.path.join(stage, 'release.json.tmp'), 'w'), indent=1)
-    compile_launcher(stage, tools, top)
+    if a.rust_recomp:
+        src_recomp = os.path.abspath(a.rust_recomp)
+        if not os.path.isfile(src_recomp):
+            raise SystemExit(f'--rust-recomp: {src_recomp} not found')
+        dst_recomp = os.path.join(stage, 'retubed-recomp.exe')
+        shutil.copy2(src_recomp, dst_recomp)
+        rel['native_recomp'] = 'retubed-recomp.exe'
+        log(f'retubed-recomp.exe: {os.path.getsize(dst_recomp):,} bytes (native Rust)')
+    if a.rust_gui:
+        src_gui = os.path.abspath(a.rust_gui)
+        if not os.path.isfile(src_gui):
+            raise SystemExit(f'--rust-gui: {src_gui} not found')
+        dst_gui = os.path.join(top, 'RETUBED.exe')
+        shutil.copy2(src_gui, dst_gui)
+        log(f'RETUBED.exe: {os.path.getsize(dst_gui):,} bytes (native Rust GUI)')
+    else:
+        compile_launcher(stage, tools, top)
     write_manifests(top, a)
     shutil.copy2(os.path.join(RECOMP, 'docs', 'LICENSE'), os.path.join(stage, 'LICENSE'))
     shutil.copy2(os.path.join(RECOMP, 'docs', 'NOTICE.md'), os.path.join(stage, 'NOTICE.md'))
@@ -952,6 +973,12 @@ def main(argv=None):
         with open(os.path.join(out, UPDATE_FEED), 'w', encoding='utf-8', newline='\n') as f:
             json.dump(feed, f, indent=1)
         log(f'{UPDATE_FEED}: version {a.version} for game build {game_build} (upload it to the release with the zip)')
+    if a.make_setup:
+        setup_script = os.path.join(ROOT, 'recomp-rs', 'installer', 'build_setup.py')
+        cmd = [sys.executable, setup_script, '--release-dir', top, '--version', a.version, '--out', out, '--skip-cargo']
+        r = subprocess.run(cmd)
+        if r.returncode:
+            raise SystemExit(f'setup installer build failed (exit {r.returncode})')
     if src.used_standins:
         log('NOT FOR RELEASE (stand-ins): ' + '; '.join(f'{k}: {v}' for k, v in src.used_standins.items()))
     log(f'done in {time.time() - t0:.0f} s')
