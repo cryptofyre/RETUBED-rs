@@ -145,8 +145,9 @@ def verify_signature(path):
         "Write-Output \"Valid signature: $($c.Subject) (Thumbprint $($c.Thumbprint))\""
     )
     env = dict(os.environ, TARGET=os.path.basename(abs_path))
+    shell = shutil.which('pwsh') or 'powershell'
     res = subprocess.run(
-        ['powershell', '-NoProfile', '-NonInteractive', '-Command', ps],
+        [shell, '-NoProfile', '-NonInteractive', '-Command', ps],
         capture_output=True,
         text=True,
         env=env,
