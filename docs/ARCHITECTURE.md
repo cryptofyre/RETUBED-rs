@@ -1,6 +1,24 @@
 # Architecture
 
+Back to the [front page](../README.md).
+
 **RETUBED-rs** is organized around a root Cargo workspace (`crates/`, 11 crates) paired with a slim `runtime/` support directory (with automatic fallback to legacy `recomp/` installs), the Unity runtime kit and patch references in `port/`, and an Inno Setup 6 Windows installer builder in `installer/`.
+
+## Technical changes from upstream RETUBED
+
+Compared with upstream `TimBuckrue/RETUBED` (0.2.22), RETUBED-rs replaces the Python converter and WinForms launcher with a native Rust toolchain and PC runtime changes:
+
+| Area | Upstream RETUBED (0.2.22) | RETUBED-rs |
+|---|---|---|
+| **Recompiler pipeline** | Python orchestrator and patch scripts | 11-crate native Rust workspace (`retubed-recomp`) with parallel Roslyn compilation, native ASTC-to-BC7/RGBAHalf transcoding, native mipgroups, and all 320 patches in Rust |
+| **Desktop launcher** | C# WinForms (`RETUBED.exe`) | Native Rust `egui`/`eframe` launcher (`RETUBED.exe`) with in-launcher graphics, display, haptics, physics, and loading settings, drag-and-drop mod installation, and safe graphics recovery |
+| **Burst AOT compilation** | Disabled on Mono (game `[BurstCompile]` jobs run on Mono JIT) | Standalone Unity Burst AOT using a slim Windows-x64 `com.unity.burst` 1.8.27 LLVM-19 bundle (62 MB uncompressed), compiling 906 SSE2 and AVX2 entry points into `lib_burst_generated.dll` |
+| **Physics and prop carrying** | Quest default physics | Configurable PhysX solver quality (`Quest`, `High`, `Ultra`), prop carrying on moving weapons, optional physics rate cap, and held-object contact compliance with magwell funneling |
+| **Weapon VFX and lighting** | Quest muzzle flash and effects | Pooled world-space shell smoke trails and 6-light Forward+ raycast bounce muzzle lighting |
+| **Loading and multithreading** | Default Unity loading priorities | Higher async upload and loading priority during transitions, pre-fade garbage collection behind loading screens, level-generation timing logs, and configurable job worker count |
+| **Spectator and focus behavior** | Native-resolution spectator; pauses when unfocused | Resolution-selectable spectator camera to avoid 4K/8K overhead, and out-of-focus pausing disabled by default (re-enable with `-pcvr-focus-pause`) |
+| **Controllers and haptics** | Standard OpenXR profiles | Tuned Valve Steam Frame (`Roy`) controller profile, ConfiguR Haptics and Graphics pages, master haptic gain and mode controls, and upstream 0.2.20 Wine/Proton PSVR2 Sense fallback |
+| **Repository layout** | Legacy `recomp/`, `_analysis/`, `tests/`, torrents, and WinForms launcher | Root Cargo workspace (`crates/`, `installer/`, trimmed `runtime/`, `port/`, `docs/`) with automatic fallback for existing `recomp/` installs |
 
 ## Workspace crates
 
@@ -43,9 +61,9 @@ Every Rust crate (`retubed_core::util::runtime_dir`) along with `runtime/player/
 ## Building and testing
 
 ```powershell
-cargo test
+cargo test --release
 cargo build --release -p retubed-gui -p retubed-cli
 python installer/build_setup.py --fetch-base
 ```
 
-See [README.md](../README.md) for CLI flags and [REPAIRS.md](../port/REPAIRS.md) for the patch log (`#001` to `#586`).
+See [Building from source](BUILDING.md) for CLI flags, installer options, and base runtime refreshes, and [REPAIRS.md](../port/REPAIRS.md) for the patch log (`#001` to `#588`).
