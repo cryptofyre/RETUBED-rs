@@ -83,8 +83,8 @@ cargo build --release -p retubed-gui -p retubed-cli
 ### Windows setup installer (Inno Setup 6)
 
 ```powershell
-# All-in-one installer (bootstraps base empty player and slim Windows-x64 Burst 1.8.27)
-python installer/build_setup.py --fetch-release
+# All-in-one installer (uses pinned base runtime bundle and slim Windows-x64 Burst 1.8.27)
+python installer/build_setup.py --fetch-base
 
 # Or reuse a local release zip/folder (omit Burst with --no-burst)
 python installer/build_setup.py --release-dir <RETUBED-v0.2.23-Windows-x64.zip> --version 0.2.23

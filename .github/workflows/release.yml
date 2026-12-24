@@ -185,7 +185,7 @@ jobs:
       - name: Run workspace tests
         if: steps.gate.outputs.should_run == 'true'
         shell: pwsh
-        run: cargo test
+        run: cargo test --release
 
       - name: Build release binaries
         if: steps.gate.outputs.should_run == 'true'
@@ -207,7 +207,7 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: target/installer/cache
-          key: installer-cache-${{ hashFiles('runtime/pins.json', 'installer/build_setup.py') }}
+          key: installer-cache-${{ hashFiles('installer/base_runtime.json', 'runtime/pins.json') }}
           restore-keys: |
             installer-cache-
 
@@ -233,7 +233,7 @@ jobs:
           $pyArgs = @(
             'installer/build_setup.py',
             '--skip-cargo',
-            '--fetch-release',
+            '--fetch-base',
             '--version', $env:VERSION,
             '--build-zip'
           )
@@ -341,7 +341,7 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: target/installer/cache
-          key: installer-cache-${{ hashFiles('runtime/pins.json', 'installer/build_setup.py') }}
+          key: installer-cache-${{ hashFiles('installer/base_runtime.json', 'runtime/pins.json') }}
           restore-keys: |
             installer-cache-
 
@@ -356,7 +356,15 @@ jobs:
             throw "Inno Setup 6 (ISCC.exe) not found after installation."
           }
 
+      - name: Cache Azure Artifact Signing CLI
+        id: sign-tool-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/sign-tool
+          key: sign-tool-${{ runner.os }}-0.9.1-beta.26227.3
+
       - name: Install Azure Artifact Signing CLI
+        if: steps.sign-tool-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: dotnet tool update sign --tool-path "${{ runner.temp }}/sign-tool" --version 0.9.1-beta.26227.3
 
@@ -376,7 +384,7 @@ jobs:
           $pyArgs = @(
             'installer/build_setup.py',
             '--skip-cargo',
-            '--fetch-release',
+            '--fetch-base',
             '--version', $env:VERSION,
             '--build-zip',
             '--sign',

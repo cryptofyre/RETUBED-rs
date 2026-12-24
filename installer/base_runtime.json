@@ -1,0 +1,8 @@
+{
+  "about": "Pinned Windows x64 base runtime bundle used by installer/build_setup.py (player, tools including slim Burst AOT, dotnet, python, vendor, platform-tools, THIRD_PARTY, xr_layer, and template release.json). Refresh intentionally when Unity, FMOD, Rewind, Roslyn, .NET, or Python pins change.",
+  "version": "base-runtime-v1",
+  "filename": "RETUBED-base-runtime-v1-Windows-x64.zip",
+  "url": "https://github.com/cryptofyre/RETUBED-rs/releases/download/base-runtime-v1/RETUBED-base-runtime-v1-Windows-x64.zip",
+  "size": 229308146,
+  "sha256": "572ca8e9b5e7a972dd81029dc9211af151c7a8c20f0c97848e3bf5bcc9e811ca"
+}

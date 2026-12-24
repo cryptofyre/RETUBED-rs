@@ -8,12 +8,13 @@ With --build-zip (all-in-one mode): also produces
 
 usage:
   python installer/build_setup.py [--version 0.2.23] [--out <dir>]
-         [--fetch-release] [--cache-dir <dir>]
+         [--fetch-base] [--cache-dir <dir>]
          [--release-dir <unpacked release dir or release .zip>] [--no-burst] [--burst-tgz <tgz>]
          [--sign] [--sign-cli <path>] [--build-zip] [--notes-file <path>]
          [--skip-cargo] [--keep-stage] [--iscc <path>]
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -32,7 +33,7 @@ RUNTIME = os.path.join(ROOT, 'runtime')
 ICON_FILE = os.path.join(HERE, 'retubed.ico')
 VERSION_FILE = os.path.join(ROOT, 'VERSION')
 TIMESTAMP_URL = 'http://timestamp.acs.microsoft.com/'
-UPSTREAM_BASE_REPO = 'TimBuckrue/RETUBED'
+BASE_RUNTIME_PIN = os.path.join(HERE, 'base_runtime.json')
 ISS_FILE = os.path.join(HERE, 'retubed.iss')
 HEADSET_CMD_CONTENT = (
     '@echo off\r\n'
@@ -166,7 +167,7 @@ def write_release_zip(stage_dir, zip_path):
     if os.path.isfile(zip_path):
         os.remove(zip_path)
     file_count = 0
-    with zipfile.ZipFile(zip_path, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+    with zipfile.ZipFile(zip_path, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=1) as zf:
         for dp, dns, fns in os.walk(stage_abs):
             dns.sort()
             fns.sort()
@@ -234,8 +235,8 @@ def write_standalone_readme(top, version):
         'Installing or upgrading:',
         f'- To upgrade an existing release, install into your existing folder (for example {example_dir}).',
         '  The installer keeps release.json and refreshes RELEASE_FILES.tsv.',
-        '- To build an all-in-one installer from a release zip or folder:',
-        '  python installer/build_setup.py --release-dir <RETUBED-v0.2.23-Windows-x64.zip>',
+        '- To build an all-in-one installer using the pinned base runtime:',
+        '  python installer/build_setup.py --fetch-base',
         '',
         'Project page: https://github.com/cryptofyre/RETUBED-rs',
         'License and third-party notices: app\\LICENSE and app\\NOTICE.md.',
@@ -307,39 +308,84 @@ def resolve_release_source(release_arg, extract_dir):
     raise SystemExit(f'--release-dir not found or not a directory/zip: {src}')
 
 
-def fetch_official_release(cache_dir):
-    release_dir = os.path.join(RUNTIME, 'release')
-    if release_dir not in sys.path:
-        sys.path.insert(0, release_dir)
-    import update  # noqa: E402
-
-    feed_url = os.environ.get('RETUBED_UPDATE_FEED') or update.FEED.format(repo=UPSTREAM_BASE_REPO)
-    print(f'Querying official release feed: {feed_url}', flush=True)
-    offer = update.find_offer(feed_url)
-    if not offer:
+def fetch_base_runtime(cache_dir):
+    if not os.path.isfile(BASE_RUNTIME_PIN):
         raise SystemExit(
-            'No official RETUBED release carrying RETUBED-update.json was found. '
+            f'Base runtime pin file not found: {BASE_RUNTIME_PIN}. '
             'Pass --release-dir <zip-or-folder> instead.'
         )
-    size_mb = int(offer.get('size') or 0) / (1024 * 1024)
-    print(
-        f"Resolved release v{offer.get('version')} (game build {offer.get('game_build')}, "
-        f"{offer.get('zip')}, {size_mb:.1f} MB)",
-        flush=True,
-    )
+    with open(BASE_RUNTIME_PIN, encoding='utf-8') as f:
+        pin = json.load(f)
+
+    url = os.environ.get('RETUBED_BASE_RUNTIME_URL', '').strip() or str(pin.get('url') or '').strip()
+    want_sha = (
+        os.environ.get('RETUBED_BASE_RUNTIME_SHA256', '').strip()
+        or str(pin.get('sha256') or '').strip()
+    ).lower()
+    raw_size = os.environ.get('RETUBED_BASE_RUNTIME_SIZE', '').strip()
+    want_size = int(raw_size) if raw_size else int(pin.get('size') or 0)
+    filename = os.path.basename(str(pin.get('filename') or '').strip() or url.rsplit('/', 1)[-1])
+
+    if not url or not want_sha:
+        raise SystemExit(
+            f'{BASE_RUNTIME_PIN} must specify both "url" and "sha256" '
+            '(or set RETUBED_BASE_RUNTIME_URL and RETUBED_BASE_RUNTIME_SHA256).'
+        )
+
     os.makedirs(cache_dir, exist_ok=True)
-    last_pct = [-1]
+    dst = os.path.join(cache_dir, filename)
+    if os.path.isfile(dst):
+        size_ok = not want_size or os.path.getsize(dst) == want_size
+        if size_ok and sha256_file(dst) == want_sha:
+            print(f'Using cached base runtime: {dst}', flush=True)
+            return dst, pin.get('version')
+        print(f'Cached base runtime failed verification; re-downloading: {dst}', flush=True)
+        os.remove(dst)
 
-    def on_progress(done, total):
-        if total:
-            pct = int(done * 100 / total)
-            if pct >= last_pct[0] + 10 or pct == 100:
-                last_pct[0] = pct
-                print(f'  downloading: {pct}% ({done / (1024 * 1024):.1f}/{total / (1024 * 1024):.1f} MB)', flush=True)
+    size_label = f', {want_size / (1024 * 1024):.1f} MB' if want_size else ''
+    print(f'Downloading base runtime {pin.get("version") or filename} from {url}{size_label}...', flush=True)
+    part = dst + '.part'
+    req = urllib.request.Request(url, headers={'User-Agent': 'RETUBED-builder'})
+    with urllib.request.urlopen(req, timeout=120) as resp, open(part, 'wb') as out:
+        total = want_size or int(resp.headers.get('Content-Length') or 0)
+        done = 0
+        last_pct = -1
+        while True:
+            chunk = resp.read(1 << 20)
+            if not chunk:
+                break
+            out.write(chunk)
+            done += len(chunk)
+            if total:
+                pct = int(done * 100 / total)
+                if pct >= last_pct + 10 or pct == 100:
+                    last_pct = pct
+                    print(f'  downloading: {pct}% ({done / (1024 * 1024):.1f}/{total / (1024 * 1024):.1f} MB)', flush=True)
 
-    zip_path = update.download(offer, cache_dir, progress=on_progress)
-    print(f'Using verified release archive: {zip_path}', flush=True)
-    return zip_path, offer.get('version')
+    got_size = os.path.getsize(part)
+    if want_size and got_size != want_size:
+        os.remove(part)
+        raise SystemExit(
+            f'Downloaded base runtime size mismatch: expected {want_size} bytes, got {got_size} bytes'
+        )
+    got_sha = sha256_file(part)
+    if got_sha != want_sha:
+        os.remove(part)
+        raise SystemExit(
+            f'Downloaded base runtime SHA-256 mismatch: expected {want_sha}, got {got_sha}'
+        )
+    os.replace(part, dst)
+    print(f'Using verified base runtime archive: {dst}', flush=True)
+    return dst, pin.get('version')
+
+
+def has_staged_burst(app_dir):
+    required = [
+        os.path.join(app_dir, 'tools', 'unity-packages', 'com.unity.burst', '.Runtime', 'bcl.exe'),
+        os.path.join(app_dir, 'tools', 'unity-packages', 'com.unity.burst', '.Runtime', 'burst-llvm-19.dll'),
+        os.path.join(app_dir, 'tools', 'unity-packages', 'com.unity.burst', 'Unity.Burst.CodeGen', 'BurstILPostProcessor.cs'),
+    ]
+    return all(os.path.isfile(p) for p in required)
 
 
 def fetch_burst_tgz(cache_dir, explicit_tgz=None):
@@ -498,7 +544,7 @@ def verify_staged_release(app_dir):
     print('Verified staged all-in-one release via rl_build.check_release(verify_release=True): PASS', flush=True)
 
 
-def stage_files(stage, version, release_src, burst_tgz=None, sign=False, sign_cli=None):
+def stage_files(stage, version, release_src, burst_tgz=None, sign=False, sign_cli=None, strip_burst=False):
     if os.path.exists(stage):
         shutil.rmtree(stage)
     os.makedirs(stage, exist_ok=True)
@@ -519,6 +565,11 @@ def stage_files(stage, version, release_src, burst_tgz=None, sign=False, sign_cl
         stage_converter(app_dir)
         if burst_tgz:
             stage_burst_package(app_dir, burst_tgz)
+        elif strip_burst:
+            burst_dir = os.path.join(app_dir, 'tools', 'unity-packages', 'com.unity.burst')
+            if os.path.isdir(burst_dir):
+                shutil.rmtree(burst_dir)
+                print('Removed com.unity.burst (--no-burst)', flush=True)
         staged_gui = os.path.join(stage, 'RETUBED.exe')
         staged_recomp = os.path.join(app_dir, 'retubed-recomp.exe')
         shutil.copy2(gui_exe, staged_gui)
@@ -593,10 +644,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description='Build RETUBED Windows Setup installer with Inno Setup 6')
     ap.add_argument('--version', default=None, help='release version (defaults to repo VERSION file)')
     ap.add_argument('--out', default=os.path.join(ROOT, 'target', 'installer'))
-    ap.add_argument('--fetch-release', action='store_true',
-                    help='fetch and verify the official RETUBED release zip from GitHub into --cache-dir')
+    ap.add_argument('--fetch-base', action='store_true', dest='fetch_base',
+                    help='fetch and verify the pinned RETUBED base runtime zip defined in installer/base_runtime.json into --cache-dir')
+    ap.add_argument('--fetch-release', action='store_true', dest='fetch_base',
+                    help='deprecated alias for --fetch-base')
     ap.add_argument('--cache-dir', default=os.path.join(ROOT, 'target', 'installer', 'cache'),
-                    help='cache directory for --fetch-release downloads')
+                    help='cache directory for --fetch-base downloads')
     ap.add_argument('--release-dir', help='optional unpacked build_release.py directory or release .zip to bundle all-in-one')
     ap.add_argument('--no-burst', action='store_true',
                     help='omit bundling slim Windows-x64 com.unity.burst (Burst AOT compiler)')
@@ -629,15 +682,18 @@ def main(argv=None):
     try:
         release_src = None
         release_arg = args.release_dir
-        if not release_arg and args.fetch_release:
-            release_arg, fetched_ver = fetch_official_release(os.path.abspath(args.cache_dir))
+        if not release_arg and args.fetch_base:
+            release_arg, fetched_ver = fetch_base_runtime(os.path.abspath(args.cache_dir))
             if args.version is None and fetched_ver and not os.path.isfile(VERSION_FILE):
                 version = fetched_ver
         if release_arg:
             release_src, extracted = resolve_release_source(release_arg, extract_dir)
         burst_tgz = None
         if not args.no_burst:
-            burst_tgz = fetch_burst_tgz(os.path.abspath(args.cache_dir), args.burst_tgz)
+            if args.burst_tgz or not (release_src and has_staged_burst(os.path.join(release_src, 'app'))):
+                burst_tgz = fetch_burst_tgz(os.path.abspath(args.cache_dir), args.burst_tgz)
+            else:
+                print('Using pre-bundled slim com.unity.burst from base runtime', flush=True)
         is_overlay = stage_files(
             stage_dir,
             version,
@@ -645,20 +701,13 @@ def main(argv=None):
             burst_tgz=burst_tgz,
             sign=args.sign,
             sign_cli=args.sign_cli,
+            strip_burst=args.no_burst,
         )
 
         rel_json_path = os.path.join(stage_dir, 'app', 'release.json')
         if os.path.isfile(rel_json_path):
             with open(rel_json_path, encoding='utf-8') as f:
                 rel_meta = json.load(f)
-
-        if args.build_zip:
-            if is_overlay:
-                raise SystemExit('--build-zip requires an all-in-one release (--fetch-release or --release-dir)')
-            zip_name = f'RETUBED-v{version}-Windows-x64.zip'
-            zip_path = os.path.join(out_dir, zip_name)
-            zip_size, zip_sha = write_release_zip(stage_dir, zip_path)
-            zip_info = (zip_name, zip_path, zip_size, zip_sha)
 
         cmd = [
             iscc,
@@ -669,8 +718,20 @@ def main(argv=None):
             f'/DStandaloneOverlay={"1" if is_overlay else "0"}',
             ISS_FILE,
         ]
-        print('Running:', ' '.join(cmd), flush=True)
-        subprocess.run(cmd, check=True)
+        if args.build_zip:
+            if is_overlay:
+                raise SystemExit('--build-zip requires an all-in-one release (--fetch-base or --release-dir)')
+            zip_name = f'RETUBED-v{version}-Windows-x64.zip'
+            zip_path = os.path.join(out_dir, zip_name)
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                zip_future = pool.submit(write_release_zip, stage_dir, zip_path)
+                print('Running:', ' '.join(cmd), flush=True)
+                subprocess.run(cmd, check=True)
+                zip_size, zip_sha = zip_future.result()
+            zip_info = (zip_name, zip_path, zip_size, zip_sha)
+        else:
+            print('Running:', ' '.join(cmd), flush=True)
+            subprocess.run(cmd, check=True)
     finally:
         if not args.keep_stage and os.path.isdir(stage_dir):
             shutil.rmtree(stage_dir, ignore_errors=True)

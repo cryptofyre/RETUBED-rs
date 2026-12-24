@@ -45,7 +45,7 @@ Every Rust crate (`retubed_core::util::runtime_dir`) along with `runtime/player/
 ```powershell
 cargo test
 cargo build --release -p retubed-gui -p retubed-cli
-python installer/build_setup.py --fetch-release
+python installer/build_setup.py --fetch-base
 ```
 
 See [README.md](../README.md) for CLI flags and [REPAIRS.md](../port/REPAIRS.md) for the patch log (`#001` to `#586`).
