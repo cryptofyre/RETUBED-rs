@@ -599,6 +599,7 @@ fn parity_284_humanizer_literals_non_ascii_json() {
     let _ = cs_stub;
     // Verify Rust table parser and JSON formatting match Python json.dumps(..., ensure_ascii=False)
     let py_out = Command::new("python")
+        .env("PYTHONUTF8", "1")
         .args([
             "-c",
             "import json; print(json.dumps(json.loads('\"the Republic of T\\\\u00fcrkiye\"'), ensure_ascii=False), end='')",
