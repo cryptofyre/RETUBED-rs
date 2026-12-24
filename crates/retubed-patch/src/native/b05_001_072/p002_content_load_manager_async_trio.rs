@@ -1,7 +1,8 @@
-use crate::lib_helpers::relift;
+use crate::lib_helpers::{relift, remove_type, replace_method};
 use crate::native::NativeCtx;
 use crate::vfs::SourceTree;
-use anyhow::Result;
+use anyhow::{bail, Context, Result};
+use regex::Regex;
 
 const REL: &str = "Footlong.Content.System/Footlong/Content/ContentLoadManager.cs";
 
@@ -124,8 +125,28 @@ const LOAD_INTERNAL_BODY: &str = r#"		// REPAIRED (port/REPAIRS.md #002): re-lif
 		}
 "#;
 
+const ABANDON_BODY: &str = r#"		// REPAIRED (port/REPAIRS.md #002): re-lifted from CG_AbandonLoadRequest_d__32<T>.
+		internal static async void AbandonLoadRequest<T>(IContentLoadRequest<T> req) where T : UnityEngine.Object
+		{
+			try
+			{
+				if (!req.Completed)
+				{
+					await req;
+				}
+			}
+			finally
+			{
+				if (req.Handle != null && !req.Handle.Released)
+				{
+					req.Handle.Release();
+				}
+			}
+		}
+"#;
+
 pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, String)> {
-    let mut msgs = Vec::with_capacity(3);
+    let mut msgs = Vec::with_capacity(4);
 
     let (c, m) = relift(
         tree,
@@ -139,29 +160,69 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
     }
     msgs.push(m);
 
-    let (c, m) = relift(
-        tree,
-        REL,
-        "private struct CG_LoadBundleAsync_d__33 : IAsyncStateMachine",
-        r"private static Awaitable LoadBundleAsync\(BundleLoadData data\)",
-        LOAD_BUNDLE_BODY,
-        "002b LoadBundleAsync",
-    )?;
-    if c {
+    let src = tree
+        .get(REL)
+        .with_context(|| format!("002: missing {REL}"))?
+        .to_string();
+    let re_bundle = Regex::new(r"private struct CG_LoadBundleAsync_d__\d+ : IAsyncStateMachine")?;
+    let bundle_decl = re_bundle
+        .find(&src)
+        .map(|m| m.as_str().to_string());
+    if let Some(decl) = bundle_decl {
+        let (_c, m) = relift(
+            tree,
+            REL,
+            &decl,
+            r"private static Awaitable LoadBundleAsync\(BundleLoadData data\)",
+            LOAD_BUNDLE_BODY,
+            "002b LoadBundleAsync",
+        )?;
+        msgs.push(m);
+    } else if !src.contains("private static async Awaitable LoadBundleAsync(") {
+        bail!("002b LoadBundleAsync: state machine not found and kickoff is not async Awaitable");
+    } else {
+        msgs.push("002b LoadBundleAsync: already applied".into());
     }
-    msgs.push(m);
 
-    let (c, m) = relift(
-        tree,
-        REL,
-        "private struct CG_LoadInternalAssetAsync_d__35 : IAsyncStateMachine",
-        r"private static Awaitable LoadInternalAssetAsync\(AssetLoadData data, InternalReference reference\)",
-        LOAD_INTERNAL_BODY,
-        "002c LoadInternalAssetAsync",
-    )?;
-    if c {
+    let src = tree.get(REL).unwrap().to_string();
+    let re_internal =
+        Regex::new(r"private struct CG_LoadInternalAssetAsync_d__\d+ : IAsyncStateMachine")?;
+    let internal_decl = re_internal
+        .find(&src)
+        .map(|m| m.as_str().to_string());
+    if let Some(decl) = internal_decl {
+        let (_c, m) = relift(
+            tree,
+            REL,
+            &decl,
+            r"private static Awaitable LoadInternalAssetAsync\(AssetLoadData data, InternalReference reference\)",
+            LOAD_INTERNAL_BODY,
+            "002c LoadInternalAssetAsync",
+        )?;
+        msgs.push(m);
+    } else if !src.contains("private static async Awaitable LoadInternalAssetAsync(") {
+        bail!("002c LoadInternalAssetAsync: state machine not found and kickoff is not async Awaitable");
+    } else {
+        msgs.push("002c LoadInternalAssetAsync: already applied".into());
     }
-    msgs.push(m);
+
+    let src = tree.get(REL).unwrap().to_string();
+    let re_abandon = Regex::new(
+        r"private struct CG_AbandonLoadRequest_d__\d+<T> : IAsyncStateMachine where T : UnityEngine\.Object",
+    )?;
+    if let Some(m_ab) = re_abandon.find(&src) {
+        let decl = m_ab.as_str().to_string();
+        let updated = remove_type(&src, &decl)?;
+        let updated = replace_method(
+            &updated,
+            r"internal static void AbandonLoadRequest<T>\(IContentLoadRequest<T> req\) where T : UnityEngine\.Object",
+            ABANDON_BODY,
+        )?;
+        tree.set(REL, updated);
+        msgs.push("002d AbandonLoadRequest: applied".into());
+    } else {
+        msgs.push("002d AbandonLoadRequest: not present or already applied".into());
+    }
 
     Ok((0, msgs.join("; ")))
 }

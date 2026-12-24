@@ -76,7 +76,7 @@ macro_rules! wrap_gate {
     }};
 }
 
-/// Canonical sorted list of all 318 patches registered in native Rust.
+/// Canonical sorted list of all 320 patches registered in native Rust.
 pub const ALL_PATCH_NAMES: &[&str] = &[
     "000_global_build_map.py",
     "001_ContentLoadManager_InitializeInternalAsync.py",
@@ -396,6 +396,8 @@ pub const ALL_PATCH_NAMES: &[&str] = &[
     "573_MuzzleFlashManager_no_muzzle_flash.py",
     "580_TimeManager_physics_rate_cap.py",
     "583_Pause_no_focus_pause.py",
+    "587_ARStockFrictionLock_Update_foreach_finally.py",
+    "588_MeatmasGiftSpawner_save_data.py",
 ];
 
 /// Lookup a native Rust implementation for a patch script by filename.
@@ -491,9 +493,9 @@ mod tests {
     use std::path::PathBuf;
 
     #[test]
-    fn all_318_patches_registered_and_no_duplicates() {
-        assert_eq!(ALL_PATCH_NAMES.len(), 318);
-        assert_eq!(count_registered(), 318);
+    fn all_320_patches_registered_and_no_duplicates() {
+        assert_eq!(ALL_PATCH_NAMES.len(), 320);
+        assert_eq!(count_registered(), 320);
 
         for pair in ALL_PATCH_NAMES.windows(2) {
             assert!(

@@ -1,6 +1,6 @@
 # RETUBED-rs
 
-**RETUBED-rs** is a PC-focused, native Rust fork of [TimBuckrue/RETUBED](https://github.com/TimBuckrue/RETUBED). It recompiles your local Meta Quest copy of *Hot Dogs, Horseshoes & Hand Grenades 2* (`v200599`, "Update 2 - Patch 3") into a native Windows PC VR build running on Vulkan, OpenXR, and Unity Burst AOT.
+**RETUBED-rs** is a PC-focused, native Rust fork of [TimBuckrue/RETUBED](https://github.com/TimBuckrue/RETUBED). It recompiles your local Meta Quest copy of *Hot Dogs, Horseshoes & Hand Grenades 2* (`v200609`, `20261221A`) into a native Windows PC VR build running on Vulkan, OpenXR, and Unity Burst AOT.
 
 <p align="center">
   <img src="docs/media/retubed-facility.webp" alt="Gameplay from a Facility run" width="720">
@@ -8,11 +8,11 @@
 
 ## Changes from upstream RETUBED
 
-Built on upstream RETUBED 0.2.20, replacing the Python converter and WinForms launcher with a native Rust toolchain and PC runtime changes:
+Built on upstream RETUBED 0.2.22, replacing the Python converter and WinForms launcher with a native Rust toolchain and PC runtime changes:
 
-| Area | Upstream RETUBED (0.2.20) | RETUBED-rs |
+| Area | Upstream RETUBED (0.2.22) | RETUBED-rs |
 |---|---|---|
-| **Recompiler pipeline** | Python orchestrator and patch scripts | 11-crate native Rust workspace (`retubed-recomp`) with parallel Roslyn compilation, native ASTC-to-BC7/RGBAHalf transcoding, native mipgroups, and all 318 patches in Rust |
+| **Recompiler pipeline** | Python orchestrator and patch scripts | 11-crate native Rust workspace (`retubed-recomp`) with parallel Roslyn compilation, native ASTC-to-BC7/RGBAHalf transcoding, native mipgroups, and all 320 patches in Rust |
 | **Desktop launcher** | C# WinForms (`RETUBED.exe`) | Native Rust `egui`/`eframe` launcher (`RETUBED.exe`) with in-launcher graphics, display, haptics, physics, and loading settings, drag-and-drop mod installation, and safe graphics recovery |
 | **Burst AOT compilation** | Disabled on Mono (game `[BurstCompile]` jobs run on Mono JIT) | Standalone Unity Burst AOT using a slim Windows-x64 `com.unity.burst` 1.8.27 LLVM-19 bundle (62 MB uncompressed), compiling 906 SSE2 and AVX2 entry points into `lib_burst_generated.dll` |
 | **Physics and prop carrying** | Quest default physics | Configurable PhysX solver quality (`Quest`, `High`, `Ultra`), prop carrying on moving weapons, optional physics rate cap, and held-object contact compliance with magwell funneling |
@@ -28,7 +28,7 @@ Built on upstream RETUBED 0.2.20, replacing the Python converter and WinForms la
 
 Releases are published on [cryptofyre/RETUBED-rs/releases](https://github.com/cryptofyre/RETUBED-rs/releases).
 
-1. Run `RETUBED-Setup-v0.2.20-Windows-x64.exe` (or extract to a short path such as `C:\RETUBED`).
+1. Run `RETUBED-Setup-v0.2.23-Windows-x64.exe` (or extract to a short path such as `C:\RETUBED`).
 2. Launch `RETUBED.exe` and pick **From my Quest** or **Coming from Venture?**.
 3. Wait for the build to finish. Burst AOT compilation runs automatically.
 4. Play through Quest Link / Air Link, Virtual Desktop, or SteamVR.
@@ -37,7 +37,7 @@ Full setup instructions: [Installing](docs/INSTALL.md) · [Troubleshooting](docs
 
 ## Requirements
 
-- *Hot Dogs, Horseshoes & Hand Grenades 2* build `v200599` (20261215C), "Update 2 - Patch 3" (in-game menu displays `20261210B`).
+- *Hot Dogs, Horseshoes & Hand Grenades 2* build `v200609` (`20261221A`; in-game menu displays `20261218C`).
 - Windows 10 or 11 (64-bit) with an OpenXR PC VR runtime (Quest Link / Air Link, Virtual Desktop, or SteamVR).
 - VR-capable GPU, 16 GB RAM, and about 15 GB free disk space.
 
@@ -53,7 +53,7 @@ RETUBED-rs/
 │   ├── retubed-formats        # ECMA-335, UnityFS, TypeTree v22, ELF64/IL2CPP, .hdog, SMOL-V
 │   ├── retubed-derive         # Derived game-data table generator
 │   ├── retubed-sanitize       # Parallel C# lexer/sanitizer
-│   ├── retubed-patch          # In-memory VFS, Roslyn compile gate, 318/318 native patches
+│   ├── retubed-patch          # In-memory VFS, Roslyn compile gate, 320/320 native patches
 │   ├── retubed-compile        # Parallel Roslyn, ILPP (Entities/Collections/Burst), QuietStubs, Burst AOT
 │   ├── retubed-content        # Native ASTC-to-BC7/RGBAHalf transcoder, shader clamp, HDOG packer, mipgroups
 │   ├── retubed-assemble       # Player assembly, RIOL/ScriptingAssemblies, Burst DLL placement, game settings
@@ -87,7 +87,7 @@ cargo build --release -p retubed-gui -p retubed-cli
 python installer/build_setup.py --fetch-release
 
 # Or reuse a local release zip/folder (omit Burst with --no-burst)
-python installer/build_setup.py --release-dir <RETUBED-v0.2.20-Windows-x64.zip> --version 0.2.20
+python installer/build_setup.py --release-dir <RETUBED-v0.2.23-Windows-x64.zip> --version 0.2.23
 
 # Sign binaries and emit portable zip, RETUBED-update.json, and SHA256SUMS.txt
 python installer/build_setup.py --fetch-release --sign --build-zip
@@ -130,7 +130,7 @@ Flags:
 
 ## Known issues
 
-- Only game build `v200599` is supported.
+- Only game build `v200609` is supported.
 - Online services (leaderboards and daily run) remain disabled on PC.
 - Virtual Desktop forces 160 Hz haptics regardless of requested frequency; Link and SteamVR play tuned frequencies natively.
 

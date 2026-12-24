@@ -16,7 +16,7 @@ Back to the [front page](../README.md).
 
 If you already play the game in the Venture emulator on this PC, RETUBED takes the game and your saves straight from it. No Quest, USB cable, or developer mode is needed.
 
-1. **Have the game in Venture.** Install Venture, sign in with your Meta account, and install the game (build v200599).
+1. **Have the game in Venture.** Install Venture, sign in with your Meta account, and install the game (build v200609).
 2. **Download and unpack** RETUBED.
 3. **Double-click `RETUBED.exe`** and press **Coming from Venture?**. RETUBED will import the game files, your Venture saves, and the pre-order DLC if you own it.
 4. Check what you want brought over (**Bring my saves over**, **Import pre-order DLC**) and press **Start**. The build takes 10 to 30 minutes depending on your hardware.

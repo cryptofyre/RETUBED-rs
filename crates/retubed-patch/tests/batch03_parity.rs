@@ -107,7 +107,7 @@ fn build_synthetic_elf64(vaddr: u64, floats: &[f32]) -> Vec<u8> {
 fn registration_counts() {
     assert_eq!(b03_tables_refs::count_registered(), 14);
     assert_eq!(b04_asm_walks::count_registered(), 5);
-    assert_eq!(retubed_patch::native::count_registered(), 318);
+    assert_eq!(retubed_patch::native::count_registered(), 320);
     for name in [
         "050_global_string_literal_slots.py",
         "064_global_string_literal_loads.py",

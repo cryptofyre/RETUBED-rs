@@ -17,8 +17,17 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
 
     let re_open = Regex::new(r"new FileStream\((?P<name>[A-Za-z_]\w*), FileMode\.Open\)")?;
     let count = re_open.find_iter(orig).count();
-    if count != 2 {
-        bail!("{N}: {REL}: expected two opens by mode alone, found {count}");
+    let shared_count = orig
+        .matches("FileMode.Open, FileAccess.Read, FileShare.Read")
+        .count();
+    if count == 0 && shared_count >= 2 {
+        return Ok((
+            0,
+            format!("{N}: {REL} already opens files with FileAccess.Read, FileShare.Read (upstream v200609+ / #025)"),
+        ));
+    }
+    if count == 0 || count > 2 {
+        bail!("{N}: {REL}: expected 1 or 2 opens by mode alone, found {count}");
     }
 
     let lines: Vec<String> = orig

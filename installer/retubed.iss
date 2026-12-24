@@ -2,7 +2,7 @@
 ; Defaults can be overridden from build_setup.py via /D flags.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.20"
+  #define MyAppVersion "0.2.23"
 #endif
 #ifndef StageDir
   #define StageDir "..\target\installer\stage"

@@ -266,13 +266,6 @@
 >>>>>>> NEW
 
 ### FILE: Footlong/Footlong/ActionLock.cs
-<<<<<<< OLD-ANCHOR A1:113:2:0:113:148af1665d4a1473:24bec80f23622dc263513a41:857090531478c84ddaf4c0b3
-# anchor: 2 line(s) of ActionLock.cs, ActionLockCyclicEvent.Awake
-=======
-			ActionLockCyclicEvent actionLockCyclicEvent = new ActionLockCyclicEvent(this, boltPosNrm); // REPAIRED (port/REPAIRS.md #052; #069: constructor arguments from the stores below)
->>>>>>> NEW
-
-### FILE: Footlong/Footlong/ActionLock.cs
 <<<<<<< OLD-ANCHOR A1:149:2:0:114:f601540afeefbbd9:8e222ed2fde52f915743737a:29f7e15e3a9979dd21114fb5
 # anchor: 2 line(s) of ActionLock.cs, ActionLockCyclicEvent.Update
 =======
@@ -1206,11 +1199,9 @@
 >>>>>>> NEW
 
 ### FILE: Footlong/Footlong/GridStorage.cs
-<<<<<<< OLD-ANCHOR A1:610:256:0:7374:d8f2a76bdd5f6c7c:f1247d9b794b1f9992309d48:f1247d9b794b1f9992309d48
-# anchor: 256 line(s) of GridStorage.cs, SavedItem.CheckOverlap
+<<<<<<< OLD-ANCHOR A1:610:281:0:8037:d8f2a76bdd5f6c7c:cbe94f6a9072df7328eebc75:e2d7ea0212f03dde8766371f
 =======
 >>>>>>> NEW
-
 ### FILE: Footlong/Footlong/GridStorage.cs
 <<<<<<< OLD-ANCHOR A1:1196:2:0:364:3b42dfdf95c98c60:7075409d23ce94b2443c5a62:3e537d5cf38151355f23e284
 # anchor: 2 line(s) of GridStorage.cs, CG_UpdateAnimsDelayed_d__65.ClampToGrid
@@ -1623,19 +1614,11 @@
 >>>>>>> NEW
 
 ### FILE: Footlong/Footlong/InteractionHand.cs
-<<<<<<< OLD-ANCHOR A1:236:2:0:38:efb1aabfc97d91d2:4646a5d6c40533eb7bf8f5d3:17dad58d45fd26c3e3d647c9
-# anchor: 2 line(s) of InteractionHand.cs, CG_PlayHapticTaps_d__147.MoveNext
+<<<<<<< OLD-ANCHOR A1:236:2:0:161:45f8fff1262d102b:0b70b1651325841c99e9e185:d593f944ecf91a3171bb0494
 =======
 						Haptic i = Singleton<Haptic>.I; // REPAIRED (port/REPAIRS.md #069): shared-generic Singleton<T>.I
+						i.PlayHaptic(amplitude, 0f, (interactionHand.xrHand == Input.XRHand.Left) ? Player.Handedness.Left : Player.Handedness.Right);
 >>>>>>> NEW
-
-### FILE: Footlong/Footlong/InteractionHand.cs
-<<<<<<< OLD-ANCHOR A1:238:2:0:69:eb58fe1a246bb774:877bc1370c817d13269b72d4:85b737ce5d75821fc2b67281
-# anchor: 2 line(s) of InteractionHand.cs, CG_PlayHapticTaps_d__147.MoveNext
-=======
-						i.PlayHaptic(num23, 0f, interactionHand.handedness);
->>>>>>> NEW
-
 ### FILE: Footlong/Footlong/InteractionHand.cs
 <<<<<<< OLD-ANCHOR A1:1412:2:0:137:f33fade694974faf:677c7792163d623552ffeef1:1e6493e48e70b49d203580c3
 # anchor: 2 line(s) of InteractionHand.cs, CG_PlayHapticTaps_d__147.DistanceGrab
@@ -1645,12 +1628,10 @@
 >>>>>>> NEW
 
 ### FILE: Footlong/Footlong/InteractionHand.cs
-<<<<<<< OLD-ANCHOR A1:2608:2:0:208:518e14ca6d7ed0f8:b2d93a53ebf27b3e1c4ab04d:a51855dffd554559a07f422b
-# anchor: 2 line(s) of InteractionHand.cs, CG_PlayHapticTaps_d__147.ApplyHandRotationOffsetSetting
+<<<<<<< OLD-ANCHOR A1:2550:2:0:208:0626424572355bd2:5ceb2972f15f00dd34897514:807c576c33b5d4c04c9d9356
 =======
-			Quaternion localRotation = Footlong.PortCompat.PortCompat.QuaternionFromEulerRad(new Vector3(0f, ((xRHand == Input.XRHand.Left) ? 0.08726646f : -0.08726646f) /* REPAIRED (port/REPAIRS.md #069, v200584): a 2-float constant table in libil2cpp.so (-5, +5 degrees), indexed by (hand == Left) */));
+			Quaternion localRotation = Footlong.PortCompat.PortCompat.QuaternionFromEulerRad(new Vector3(0f, ((xRHand == Input.XRHand.Left) ? 0.08726646f : -0.08726646f) /* REPAIRED (port/REPAIRS.md #069, v200609): 2-float constant table in libil2cpp.so VA 26946592 (-5, +5 degrees), indexed by (hand == Left) */));
 >>>>>>> NEW
-
 ### FILE: Footlong/Footlong/LevelLayoutUtils.cs
 <<<<<<< OLD-ANCHOR A1:690:2:0:42:11cf57a2a28e6e71:85f89fac69e35268386bac21:23921fcf5f894882f98807e0
 # anchor: 2 line(s) of LevelLayoutUtils.cs, CG_Spawn_d__0.MoveNext
@@ -1760,12 +1741,10 @@
 >>>>>>> NEW
 
 ### FILE: Footlong/Footlong/Magazine.cs
-<<<<<<< OLD-ANCHOR A1:3000:2:0:118:d29a9073caee775d:ab768ef364dec32f2853ab38:531a86c91926ae047d77284a
-# anchor: 2 line(s) of Magazine.cs, CG__c__DisplayClass228_0.CalcRoundPoses
+<<<<<<< OLD-ANCHOR A1:3032:2:0:118:d29a9073caee775d:01871cd63f341511dfc61f79:531a86c91926ae047d77284a
 =======
 										this.AddPerRoundOffset((int)num39, perRoundOffset, ref pos2, ref rot2);
 >>>>>>> NEW
-
 ### FILE: Footlong/Footlong/Magazine.cs
 <<<<<<< OLD-ANCHOR A1:3142:2:0:57:211a69e54bba2720:831538b9c95602e80a04ab46:ecffe9a68417cf51a277015d
 # anchor: 2 line(s) of Magazine.cs, CG__c__DisplayClass228_0.CalcRoundPoses
@@ -1788,19 +1767,15 @@
 >>>>>>> NEW
 
 ### FILE: Footlong/Footlong/Magazine.cs
-<<<<<<< OLD-ANCHOR A1:3465:2:0:120:97aac69862800a21:775334adfe6c0660c2127313:e5e9d2b0b7159b925f470c16
-# anchor: 2 line(s) of Magazine.cs, CG__c__DisplayClass228_0.CalcRoundPoses
+<<<<<<< OLD-ANCHOR A1:3497:2:0:120:97aac69862800a21:28ca42e60fd3628301fce7e5:e5e9d2b0b7159b925f470c16
 =======
 									this.AddPerRoundOffset((int)num109, perRoundOffset3, ref pos4, ref rot4);
 >>>>>>> NEW
-
 ### FILE: Footlong/Footlong/Magazine.cs
-<<<<<<< OLD-ANCHOR A1:3554:2:0:244:b2c5e6c5297d0aa3:dae47c61091eb30071799e5c:1bbfc2e76a578ecc2aeb3810
-# anchor: 2 line(s) of Magazine.cs, CG__c__DisplayClass228_0.CalcRoundPoses
+<<<<<<< OLD-ANCHOR A1:3727:2:0:244:38504a9afce16599:804d1c5373a60071227c3f69:711dd6a6301b9471a5ca34ff
 =======
-					this.ColumnShape(num123 - columnStraightLength7, magazineRoundContainer13.ColumnCurvature, magazineRoundContainer13.ColumnAxis, magazineRoundContainer13.ColumnCurvatureAxis, out pos, out rot, out angleRad3);
+					this.ColumnShape(num143 - columnStraightLength8, magazineRoundContainer14.ColumnCurvature, magazineRoundContainer14.ColumnAxis, magazineRoundContainer14.ColumnCurvatureAxis, out pos, out rot, out angleRad3);
 >>>>>>> NEW
-
 ### FILE: Footlong/Footlong/Magazine.cs
 <<<<<<< OLD-ANCHOR A1:4428:2:0:26:f24520d93b339079:9d859567aba64ab24820178d:59b621239d2786f5c2693cdf
 # anchor: 2 line(s) of Magazine.cs, CG__c__DisplayClass228_0.ContentsChanged
@@ -1884,8 +1859,7 @@
 >>>>>>> NEW
 
 ### FILE: Footlong/Footlong/MagazineCarrierLifter.cs
-<<<<<<< OLD-ANCHOR A1:825:18:0:1787:21777be18d6a7f4e:2cfc2aa629963398d56c8c72:c1fde482ed6fcfe7d62c8db2
-# anchor: 18 line(s) of MagazineCarrierLifter.cs, RoundCarrierData.Update
+<<<<<<< OLD-ANCHOR A1:989:18:0:1804:517278bf57bdab0f:ce10e2e832c39ca52a3dea99:2b24b658f772e933a18f3af0
 =======
 					// REPAIRED (port/REPAIRS.md #069, v200584): NEON per-lane selects (fcmgt + bsl) Rewind lifted as 16-bit mask
 					// arithmetic with the range Vector2 as raw bits (__struct_bits): the ranges intersected with the loading ranges,
@@ -1895,10 +1869,8 @@
 					num18 = ((x2 < num4) ? num4 : x2);
 					num17 = ((num3 < y2) ? num3 : y2);
 >>>>>>> NEW
-
 ### FILE: Footlong/Footlong/MagazineCarrierLifter.cs
-<<<<<<< OLD-ANCHOR A1:851:15:0:1833:5763405a24217a3d:9251e5de8a42dda18b40cea8:2053efc03fde94dd44b95f08
-# anchor: 15 line(s) of MagazineCarrierLifter.cs, RoundCarrierData.Update
+<<<<<<< OLD-ANCHOR A1:1025:15:0:1847:05b4a3ef94001ff0:37a65496809c50360a844f85:8a50e5d2552e860abe32bccd
 =======
 					// REPAIRED (port/REPAIRS.md #069, v200584): the same NEON selects: the animation range clamped to the chambering
 					// point (both lanes against animationRangeWhenChambering.x), the bolt range intersected with boltRangeWhenChambering
@@ -1907,21 +1879,6 @@
 					num28 = ((x4 < num18) ? num18 : x4);
 					num27 = ((num17 < y3) ? num17 : y3);
 >>>>>>> NEW
-
-### FILE: Footlong/Footlong/MagazineCarrierLifter.cs
-<<<<<<< OLD-ANCHOR A1:1042:2:0:84:625f69d1db782494:b961c806e9798e0d46b1b606:e6ec0d5c0388029525460541
-# anchor: 2 line(s) of MagazineCarrierLifter.cs, RoundCarrierData.UpdateCyclic
-=======
-										magazineCarrierLifter2 = this; /* REPAIRED (port/REPAIRS.md #069, v200584): the receiver register reused for a number */
->>>>>>> NEW
-
-### FILE: Footlong/Footlong/MagazineCarrierLifter.cs
-<<<<<<< OLD-ANCHOR A1:1055:2:0:91:cbb863e18d3ba3dd:b353a961fd10d15c40be7465:65be6de45cd54a53878cae09
-# anchor: 2 line(s) of MagazineCarrierLifter.cs, RoundCarrierData.UpdateCyclic
-=======
-								magazineCarrierLifter2 = this; /* REPAIRED (port/REPAIRS.md #069, v200584): the receiver register reused for a number */
->>>>>>> NEW
-
 ### FILE: Footlong/Footlong/MagazineWell.cs
 <<<<<<< OLD-ANCHOR A1:2337:7:0:449:d824c7b9be48dfb9:9bc4a4be6651d17e8257eb3b:538f19709dd0fd86d610cc8e
 # anchor: 7 line(s) of MagazineWell.cs, CG_DelayedMagRelease_d__28.TryInsertMagazine
@@ -2056,35 +2013,26 @@
 >>>>>>> NEW
 
 ### FILE: Footlong/Footlong/MeleeWeapon.cs
-<<<<<<< OLD-ANCHOR A1:511:12:0:556:5da44a3bdae01249:d730171c38024710435a2af8:d5a2b2cb7a13b08bdf3ecd49
-# anchor: 12 line(s) of MeleeWeapon.cs, AutoAimParams.OnCollisionEnter
+<<<<<<< OLD-ANCHOR A1:506:12:0:510:da5b0ea50dbb6fa9:eb569da2a3ad3ccff782d0c6:c016f048f97e0faf1ff16118
 =======
-						// REPAIRED (port/REPAIRS.md #069): the BluntHitSummary (336 bytes in v200596 and v200599, which dropped its impulse
-						// field; 344 before) was built in the frame (Memset/Memcpy) from the values read here, in field order. v200596:
-						// num24 = |contact normal . relativeVelocity| and the factor is 1.5 (was impulse / smaller mass and 10). v200599:
-						// the same summary, built after the game's own log line of the hit (machine code 0x4E82F68 Debug.Log, 0x4E82F7C
-						// the Memset). soundClass is left as the Memset made it (0, Small): the machine code (v200584 to v200599) never
-						// stores it here - the v200584 repair's `soundClass = bluntSoundClass` was an inference
-						BluntHitSummary bluntHitSummary = new BluntHitSummary
-						{
-							source = GetDamageSource(),
-							rigidbody = Rigidbody,
-							collider = contactPoint.thisCollider,
-							hitCollider = contactPoint.otherCollider,
-							position = contactPoint.point,
-							normal = contactPoint.normal,
-							relativeVelocity = collision.relativeVelocity,
-							strength = ((float)System.Math.Sqrt(num24 + 1f + -0.5f) + -1f) * 1.5f * damageMultiplier
-						};
+			// REPAIRED (port/REPAIRS.md #069): BluntHitSummary (336 bytes) built in the frame (Memset/Memcpy) from the values read here.
+			BluntHitSummary bluntHitSummary = new BluntHitSummary
+			{
+				source = GetDamageSource(),
+				rigidbody = Rigidbody,
+				collider = contactPoint.thisCollider,
+				hitCollider = contactPoint.otherCollider,
+				position = contactPoint.point,
+				normal = contactPoint.normal,
+				relativeVelocity = collision.relativeVelocity,
+				strength = ((float)System.Math.Sqrt(num24 + 1f + -0.5f) + -1f) * 1.5f * damageMultiplier
+			};
 >>>>>>> NEW
-
 ### FILE: Footlong/Footlong/MeleeWeapon.cs
-<<<<<<< OLD-ANCHOR A1:599:3:0:125:85b0afd1a8faf217:57ff260edca114ebe4c02b6c:2151203b11013d3c570bb2ff
-# anchor: 3 line(s) of MeleeWeapon.cs, AutoAimParams.OnCollisionEnter
+<<<<<<< OLD-ANCHOR A1:588:3:0:119:01287592cfe47473:bab175d34e7e6b90b043fedc:b7fd9654f538b19f5b300bf5
 =======
-										getBluntHit.BluntHit(bluntHitSummary); // REPAIRED (port/REPAIRS.md #069)
+							getBluntHit.BluntHit(bluntHitSummary); // REPAIRED (port/REPAIRS.md #069)
 >>>>>>> NEW
-
 ### FILE: Footlong/Footlong/MenuLinkedObjectController.cs
 <<<<<<< OLD-ANCHOR A1:461:19:0:621:1315a093a69aec98:95bb4c8a291ca5f3833ffc7c:4a6496d23191763d82998ee8
 # anchor: 19 line(s) of MenuLinkedObjectController.cs, CG_ResetContentPos_d__37.LinkObject
@@ -2150,13 +2098,11 @@
 >>>>>>> NEW
 
 ### FILE: Footlong/Footlong/Player.cs
-<<<<<<< OLD-ANCHOR A1:1422:3:0:139:7237b4d4cf22426d:bc4e786dd0c28c3daee72077:f3741f674dd0dde178e9716c
-# anchor: 3 line(s) of Player.cs, of
+<<<<<<< OLD-ANCHOR A1:1435:3:0:139:7237b4d4cf22426d:8aae2607e410c1ded430443e:0a76a101366c1522470a1843
 =======
 					object bits_obj = null;
-					IEnumerable<Storable> enumerable2 = CG_GetAllStorables_g__RecursiveScan_236_0((IStorage)bits_obj, 0);
+					IEnumerable<Storable> enumerable2 = CG_GetAllStorables_g__RecursiveScan_235_0((IStorage)bits_obj, 0);
 >>>>>>> NEW
-
 ### FILE: Footlong/Footlong/Player.cs
 <<<<<<< OLD-ANCHOR A1:1437:4:0:228:d4d2f21af5c79a64:c172d1206f1a1455d508f461:4efd67472cf6b08497329253
 # anchor: 4 line(s) of Player.cs, of
@@ -2271,21 +2217,16 @@
 >>>>>>> NEW
 
 ### FILE: Footlong/Footlong/PneumaticStation.cs
-<<<<<<< OLD-ANCHOR A1:113:346:0:12298:4ffaefcc81db12fe:fb6135f0937b2b45eb30ae49:01862d590ab0056a2a2f186b
-# anchor: 346 line(s) of PneumaticStation.cs, CG_AddLoot_d__35.MoveNext
+<<<<<<< OLD-ANCHOR A1:133:346:0:12298:d8f2a76bdd5f6c7c:6ac9609919018fcad8688692:a26381811ee9fbaeb79b1025
 =======
 >>>>>>> NEW
-
 ### FILE: Footlong/Footlong/PneumaticStation.cs
-<<<<<<< OLD-ANCHOR A1:638:3:0:97:e729716fad3c8af1:4c71005426a205ebc619c91e:3d6f8bafb50b6652c28396f5
-# anchor: 3 line(s) of PneumaticStation.cs, CG_SpawnContainer_d__30.AddLoot
+<<<<<<< OLD-ANCHOR A1:986:3:0:97:6f85c2c68c402c3a:d0241b750c5aa1f5c650f6ae:a0ec45b84b20da4651e1956b
 =======
 		public async Awaitable AddLoot(IList<LootItem> loot)
 >>>>>>> NEW
-
 ### FILE: Footlong/Footlong/PneumaticStation.cs
-<<<<<<< OLD-ANCHOR A1:640:8:0:325:b88390a1731197a4:a4c78f0691dfc85ff00742f4:d31ded65830af3fe5660f41f
-# anchor: 8 line(s) of PneumaticStation.cs, CG_SpawnContainer_d__30.AddLoot
+<<<<<<< OLD-ANCHOR A1:974:8:0:325:bf7fcd70a82dacb1:0924e8cc74517d429f85a796:08f281875bd9e4c86510072c
 =======
 			// REBUILT (port/REPAIRS.md #061): the state machine's frame was addressed through a raw pointer (local96)
 			if (ContainerPresent || AnimState != anim_containerGoneIdle)
@@ -2314,15 +2255,12 @@
 >>>>>>> NEW
 
 ### FILE: Footlong/Footlong/PneumaticStation.cs
-<<<<<<< OLD-ANCHOR A1:666:3:0:116:6f85c2c68c402c3a:4fa3f803c07e893d61c83913:489cc7d5c91d4e9b6c498e49
-# anchor: 3 line(s) of PneumaticStation.cs, CG_SpawnContainer_d__30.AddLoot
+<<<<<<< OLD-ANCHOR A1:998:3:0:116:5e16ff4ce7ea7f6a:8efbace69621c8caa0e90944:900fcaac617eee04da24d759
 =======
 		public async Awaitable AddLoot(IList<CompoundObjectState> objectStates)
 >>>>>>> NEW
-
 ### FILE: Footlong/Footlong/PneumaticStation.cs
-<<<<<<< OLD-ANCHOR A1:668:8:0:341:bf7fcd70a82dacb1:9d677d2463835bdf6b05d849:9123f46ab120293001e17d04
-# anchor: 8 line(s) of PneumaticStation.cs, CG_SpawnContainer_d__30.AddLoot
+<<<<<<< OLD-ANCHOR A1:1001:8:0:341:230c1051491f6543:aa405bc31ec7a11abc0a6251:ede4d2170fa9494b9e4ff50b
 =======
 			// REBUILT (port/REPAIRS.md #061): the state machine's frame was addressed through a raw pointer (local96)
 			if (ContainerPresent || AnimState != anim_containerGoneIdle)
@@ -2350,28 +2288,11 @@
 				}
 			}
 >>>>>>> NEW
-
-### FILE: Footlong/Footlong/Pocket.cs
-<<<<<<< OLD-ANCHOR A1:869:12:0:259:ebe8cd58d9d14ffc:793351d8ce0a2a1caee95d23:540ad360ce225f7327b1988c
-# anchor: 12 line(s) of Pocket.cs, CG_GetStoredLocal_d__88.Remove
-=======
-				storable2.RemovedFromStorage(pocket); // REPAIRED (port/REPAIRS.md #069): Storable.RemovedFromStorage inlined (raises the event from outside its class)
-				Storable storable3 = pocket.m_storage.storable;
->>>>>>> NEW
-
 ### FILE: Footlong/Footlong/Pocket.cs
 <<<<<<< OLD-ANCHOR A1:1095:2:0:627:aff73226ba8771c4:da27f4bd2b49619ffe52616b:5a3e939c3da50431d464d15a
 # anchor: 2 line(s) of Pocket.cs, CG_GetStoredLocal_d__88.CreateProxyRenderer
 =======
 			Quaternion quaternion2 = Quaternion.LookRotation(new Vector3(System.BitConverter.Int32BitsToSingle((num8 & BitConverter.SingleToInt32Bits(value)) | (~num8 & BitConverter.SingleToInt32Bits(num2))) /* REPAIRED (port/REPAIRS.md #069, v200584): float bits used as a number (fbscan) */, System.BitConverter.Int32BitsToSingle((int)(((((uint)num8 | ((ulong)(uint)(((int)((flag2 ? 1u : 0u) << 31) < 0) ? (-1) : 0) << 32)) & ((uint)BitConverter.SingleToInt32Bits(value) | ((ulong)(uint)BitConverter.SingleToInt32Bits(0f - num3) << 32))) | (~((uint)num8 | ((ulong)(uint)(((int)((flag2 ? 1u : 0u) << 31) < 0) ? (-1) : 0) << 32)) & ((uint)BitConverter.SingleToInt32Bits(num2) | ((ulong)(uint)BitConverter.SingleToInt32Bits(num3) << 32)))) >> 32)) /* REPAIRED (port/REPAIRS.md #069, v200584): float bits used as a number (fbscan) */, (!(num7 < 0f)) ? num4 : (0f - num4)), in upwards);
->>>>>>> NEW
-
-### FILE: Footlong/Footlong/Pocket.cs
-<<<<<<< OLD-ANCHOR A1:1536:12:0:237:cbe106d110c4c854:d2cfd8da14cb4bc4b3df511c:d442476fa9908544de60807c
-# anchor: 12 line(s) of Pocket.cs, CG_GetStoredLocal_d__88.RemoveFromPocket
-=======
-			storable.RemovedFromStorage(this); // REPAIRED (port/REPAIRS.md #069): Storable.RemovedFromStorage inlined (raises the event from outside its class)
-			Storable storable2 = m_storage.storable;
 >>>>>>> NEW
 
 ### FILE: Footlong/Footlong/PulseMine.cs
@@ -2732,13 +2653,6 @@
 # anchor: 2 line(s) of StoreBox.cs, SavedStoreBoxState.ModifyStorageGridSize
 =======
 					Vector2Int vector2Int = new Vector2Int(gridSize.y, gridSize.x); // REPAIRED (port/REPAIRS.md #069, v200584): the grid size rotated (y | x << 32; t1 = gridSize's bits)
->>>>>>> NEW
-
-### FILE: Footlong/Footlong/StripperClip.cs
-<<<<<<< OLD-ANCHOR A1:2206:3:0:76:c2b6199cc1475875:f0a91759e6906108473e4627:fea6b1d5ef20a32b09d3b8b5
-# anchor: 3 line(s) of StripperClip.cs, result.UpdateGrabPointAudio
-=======
-						RoundData roundData = new RoundData(itemDef); // REPAIRED (port/REPAIRS.md #069): constructor inlined
 >>>>>>> NEW
 
 ### FILE: Footlong/Footlong/StripperClipSocket.cs
@@ -4071,11 +3985,9 @@
 >>>>>>> NEW
 
 ### FILE: Footlong/Footlong/Serialization/ObjectSerialization.cs
-<<<<<<< OLD-ANCHOR A1:16:287:0:9374:d8f2a76bdd5f6c7c:e799ee199fdc5748d69c4b2d:55e5c31791efd930b1014a06
-# anchor: 287 line(s) of ObjectSerialization.cs, ObjectSerialization
+<<<<<<< OLD-ANCHOR A1:16:287:0:9374:d8f2a76bdd5f6c7c:1bc3f920ee3cbbcf2685c759:d5cf63eba682acff65705792
 =======
 >>>>>>> NEW
-
 ### FILE: Footlong/Footlong/Serialization/ObjectSerialization.cs
 <<<<<<< OLD-ANCHOR A1:534:3:0:152:60f5ef593a00dd84:28c6ff9e90e227f455e34624:03c850445a2bae932d92b0cd
 # anchor: 3 line(s) of ObjectSerialization.cs, CG_RestoreScene_d__7.RestoreObjects
@@ -5297,12 +5209,10 @@ namespace Footlong.VendOS.Easing
 >>>>>>> NEW
 
 ### FILE: Footlong.Ballistics/Footlong/Ballistics/McDrag.cs
-<<<<<<< OLD-ANCHOR A1:205:2:0:91:9b624dbeed2c2145:673c1e755138a13fadcf39f1:a8e411f261c107471f58e582
-# anchor: 2 line(s) of McDrag.cs, McDrag.EvaluateDragCoefficient
+<<<<<<< OLD-ANCHOR A1:205:2:0:91:93da8034fb886887:ea56dd2230140edb54c14205:ec72ddd706794f16f2023d6a
 =======
-			int value4 = BitConverter.SingleToInt32Bits((num2 < 1f) ? 0.0531f : 0.0345f); // REPAIRED (port/REPAIRS.md #069, v200584): a 2-entry constant table in libil2cpp.so (VA 26933696 in v200599, 26933504 in v200596, 26921232 in v200584: 0.0345, 0.0531), indexed by Mach < 1
+			int value4 = BitConverter.SingleToInt32Bits((num2 < 1f) ? 0.0531f : 0.0345f); // REPAIRED (port/REPAIRS.md #069, v200609): a 2-entry constant table in libil2cpp.so (VA 26945696 in v200609, 26933696 in v200599, 26933504 in v200596, 26921232 in v200584: 0.0345, 0.0531), indexed by Mach < 1
 >>>>>>> NEW
-
 ### FILE: Footlong.Ballistics/Footlong/Ballistics/ProjectileInitSystem.cs
 <<<<<<< OLD-ANCHOR A1:285:4:0:361:ef87fbb6f3da20b8:2cbd84872abe9b4a7cf45b36:afb4eb45aa70022f98b1caa1
 # anchor: 4 line(s) of ProjectileInitSystem.cs, TypeHandle.__AssignHandles
@@ -5476,4 +5386,15 @@ namespace Footlong.VendOS.Easing
 # anchor: 2 line(s) of SensorRaycastSystem.cs, TypeHandle.OnUpdate
 =======
 				int length = commands.Length; // REPAIRED (port/REPAIRS.md #069)
+>>>>>>> NEW
+### FILE: Footlong/Footlong/WearableSlot.cs
+<<<<<<< OLD-ANCHOR A1:900:14:0:349:ee9f2df64c258fb4:219c06b035a87c642ef2349d:fbdc20652f5007d572371035
+=======
+						storage.storable.RemovedFromStorage(this); // REPAIRED (port/REPAIRS.md #069, v200609): Storable.RemovedFromStorage inlined (raises private event)
+						storage.storable.inStorage = null;
+>>>>>>> NEW
+### FILE: Footlong/Footlong/RevolverSpeedloader.cs
+<<<<<<< OLD-ANCHOR A1:2739:3:0:76:c2b6199cc1475875:f0a91759e6906108473e4627:fea6b1d5ef20a32b09d3b8b5
+=======
+						RoundData roundData = new RoundData(itemDef); // REPAIRED (port/REPAIRS.md #069, v200609): constructor inlined
 >>>>>>> NEW

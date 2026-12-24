@@ -14,6 +14,12 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
     if s.contains(TAG) {
         return Ok((0, "242: already applied".into()));
     }
+    if !s.contains("ReadAnimation(") {
+        return Ok((
+            0,
+            "242: MagazineCarrierLifter.ReadAnimation removed upstream (v200609+)".into(),
+        ));
+    }
 
     let t = "\t\t\t\t\t\t\t";
     let old = format!(

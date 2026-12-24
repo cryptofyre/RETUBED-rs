@@ -32,10 +32,12 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
     let re_ref = Regex::new(r"\bref \w+\)")?;
     let re_tot = Regex::new(r"\.totalLootValue\b")?;
     let re_catch_assign = Regex::new(r"catch \(Exception \w+\)\s*\{[^{}]*\bnum\d* = num\d*;")?;
-    if re_ref.is_match(&body) && re_tot.is_match(&body) && !re_catch_assign.is_match(&body) {
+    if (re_ref.is_match(&body) && re_tot.is_match(&body) && !re_catch_assign.is_match(&body))
+        || body.contains("ref totalLootValue")
+    {
         return Ok((
             0,
-            "166: ExtractLoot keeps its totals in a by-ref display struct (v200596+): no lost assignment, nothing to do".into(),
+            "166: ExtractLoot keeps its totals via ref parameters / display struct (v200596+): no lost assignment, nothing to do".into(),
         ));
     }
 

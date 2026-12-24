@@ -48,6 +48,7 @@ const NEW: &str = "\t\tpublic async Awaitable<Sosig> SpawnSosigAsync(SosigProfil
 \t\t\t\tfor (int i = 0; i < outfit.Count; i++)
 \t\t\t\t{
 \t\t\t\t\tGameObject wearable = await Items.SpawnItemAsync(outfit[i], Vector3.zero, Quaternion.identity);
+\t\t\t\t\tItems.SetScoreableLoot(wearable);
 \t\t\t\t\tsosig.body.WearWearable(wearable.GetComponent<SosigWearable>());
 \t\t\t\t}
 \t\t\t}
@@ -101,6 +102,7 @@ const NEW: &str = "\t\tpublic async Awaitable<Sosig> SpawnSosigAsync(SosigProfil
 \t\t\t\t\t}
 \t\t\t\t\tSosigHands.Hand hand = sosig.hands.GetHand((leftHanded != (k == 0)) ? SosigHands.Side.Right : SosigHands.Side.Left);
 \t\t\t\t\tGameObject holdable = await Items.SpawnItemAsync(heldItem, hand.GetDefaultHoldPos, Quaternion.identity);
+\t\t\t\t\tItems.SetScoreableLoot(holdable);
 \t\t\t\t\thand.Grab(holdable.GetComponent<SosigHoldable>());
 \t\t\t\t}
 \t\t\t\tfor (int m = 0; m < equipment.equipmentList.Count; m++)
@@ -108,6 +110,7 @@ const NEW: &str = "\t\tpublic async Awaitable<Sosig> SpawnSosigAsync(SosigProfil
 \t\t\t\t\tif ((bool)equipment.equipmentList[m])
 \t\t\t\t\t{
 \t\t\t\t\t\tGameObject carried = await Items.SpawnItemAsync(equipment.equipmentList[m], Vector3.zero, Quaternion.identity);
+\t\t\t\t\t\tItems.SetScoreableLoot(carried);
 \t\t\t\t\t\tif (!sosig.body.TryStoreInInventory(carried.GetComponent<Storable>(), easeIn: false))
 \t\t\t\t\t\t{
 \t\t\t\t\t\t\tUnityEngine.Object.Destroy(carried);

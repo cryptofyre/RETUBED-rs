@@ -12,7 +12,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use zip::ZipArchive;
 
-pub const DEFAULT_BUILD: &str = "v200599";
+pub const DEFAULT_BUILD: &str = "v200609";
 
 const SKIP_ATTRS: &[&str] = &[
     "CompilationRelaxationsAttribute",

@@ -104,6 +104,22 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
         if s.contains(TAG) {
             continue;
         }
+        if p == "Footlong/Footlong/FirearmBase.cs"
+            && crate::lib_helpers::resolve_spec(s, old)?.is_none()
+        {
+            let re = regex::Regex::new(r"(?m)^(\t+)(i\d+)\.PlaySound\(e, soundParamsGunshot\);\n")?;
+            let ms: Vec<_> = re.captures_iter(s).collect();
+            if ms.len() != 1 {
+                bail!("401: {p}: PlaySound(e, soundParamsGunshot) found {} times (expected 1)", ms.len());
+            }
+            let needle = ms[0].get(0).unwrap().as_str().to_string();
+            let ind = &ms[0][1];
+            let repl = format!(
+                "{needle}{ind}global::Footlong.PortCompat.PortGameEvents.RaiseShot(this.transform.position, this); {TAG}: gunshot (spectator shake)\n"
+            );
+            resolved.push((p, needle, repl));
+            continue;
+        }
         let needle = resolve_or_literal(s, old)?;
         let n = s.matches(&needle).count();
         if n != 1 {

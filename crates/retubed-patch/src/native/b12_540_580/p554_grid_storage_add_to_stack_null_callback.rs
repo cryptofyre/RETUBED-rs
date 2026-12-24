@@ -14,6 +14,12 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
     if orig.contains(TAG) {
         return Ok((0, format!("{N}: already applied")));
     }
+    if orig.contains("onPlayerStoreOrRemove?.Invoke();") {
+        return Ok((
+            0,
+            format!("{N}: GridStorage.AddToStack already uses null-conditional invoke (upstream v200609+)"),
+        ));
+    }
     let old = "\t\t\t\tAction action = onPlayerStoreOrRemove;\n\t\t\t\taction();\n";
     let new = format!("\t\t\t\tonPlayerStoreOrRemove?.Invoke(); {TAG}\n");
     let s = replace_once(orig, old, &new, &format!("{N}: anchor"))?;

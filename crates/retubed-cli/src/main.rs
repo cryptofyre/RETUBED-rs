@@ -192,7 +192,7 @@ struct DeriveArgs {
     out: PathBuf,
     #[arg(long)]
     build_map: Option<PathBuf>,
-    #[arg(long, default_value = "v200599")]
+    #[arg(long, default_value = "v200609")]
     build: String,
     #[arg(long)]
     slots: Option<PathBuf>,
@@ -214,7 +214,7 @@ struct PatchArgs {
     log: Option<PathBuf>,
     #[arg(long)]
     effects: Option<PathBuf>,
-    #[arg(long, default_value = "v200599")]
+    #[arg(long, default_value = "v200609")]
     game_version: String,
     #[arg(long, default_value = "native-only")]
     mode: String,

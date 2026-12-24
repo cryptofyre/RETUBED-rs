@@ -377,7 +377,7 @@ impl RetubedApp {
                 format!("Version {v} for game build {b}")
             }
         } else if self.screen == Screen::CustomBuild {
-            "Native Rust converter for game build v200599".to_string()
+            "Native Rust converter for game build v200609".to_string()
         } else {
             String::new()
         }

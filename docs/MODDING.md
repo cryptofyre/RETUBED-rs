@@ -4,6 +4,9 @@ RETUBED runs two kinds of mods. [BepInEx](https://github.com/BepInEx/BepInEx) 5 
 Quest mods are `.h3mod` files made for the Quest version of the game, and ready-made `.hdog` content packs. Players
 install and manage both on the Mods page. See [Mods](MODS.md).
 
+Making items, guns, or levels, or new to modding? Start with [TubeKit](https://github.com/TimBuckrue/TubeKit), the
+modding library for RETUBED. This page is the reference for plain plugins, Quest mods, and the mod manifest.
+
 Mods are unsupported. A mod's problems go to its author, not to RETUBED. Never share the game's files with a mod.
 That includes its DLLs, its content files, and anything taken out of them. Every player has their own copy.
 
@@ -11,7 +14,7 @@ Paths below are relative to the RETUBED folder, the one with `RETUBED.exe` in it
 
 ## Before you start
 
-- RETUBED supports one game build per release, build v200599 today. A game update can change anything your mod
+- RETUBED supports one game build per release, build v200609 today. A game update can change anything your mod
   relies on.
 - Turn mods on once on the Mods page. This puts BepInEx 5.4.23.6 into `recompdata\mods\BepInEx`. You need its
   `core` folder to build a plugin.

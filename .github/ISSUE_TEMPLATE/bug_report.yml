@@ -13,7 +13,7 @@ body:
     attributes:
       label: RETUBED version
       description: The RETUBED window shows it under its headline.
-      placeholder: "0.2.20"
+      placeholder: "0.2.23"
     validations:
       required: true
   - type: input

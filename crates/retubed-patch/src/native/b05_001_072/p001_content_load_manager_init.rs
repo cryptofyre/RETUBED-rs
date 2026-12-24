@@ -1,4 +1,4 @@
-use crate::lib_helpers::{resolve_required, resolve_spec};
+use crate::lib_helpers::resolve_spec;
 use crate::native::NativeCtx;
 use crate::vfs::SourceTree;
 use anyhow::{bail, Context, Result};
@@ -182,7 +182,18 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
     let Some(start) = resolve_spec(&s, START_MARKER)? else {
         return Ok((0, "already applied (state machine not found)".into()));
     };
-    let end = resolve_required(&s, END_MARKER, "001 end_marker")?;
+    let end = match resolve_spec(&s, END_MARKER)? {
+        Some(e) => e,
+        None => {
+            let re = regex::Regex::new(
+                r"(?m)^\t\t\[StructLayout\(\(LayoutKind\)3\)\]\n\t\t\[CompilerGenerated\]\n\t\tprivate struct CG_LoadBundleAsync_d__\d+ : IAsyncStateMachine\n",
+            )?;
+            re.find(&s)
+                .ok_or_else(|| anyhow::anyhow!("001: end_marker (CG_LoadBundleAsync_d__) not found"))?
+                .as_str()
+                .to_string()
+        }
+    };
     let a = s
         .find(&start)
         .ok_or_else(|| anyhow::anyhow!("001: start_marker not found"))?;

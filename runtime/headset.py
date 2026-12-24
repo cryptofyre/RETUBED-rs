@@ -135,8 +135,18 @@ CONTENT_SEARCH = ['/sdcard/Android/obb/' + PACKAGE, DEVICE_FILES]
 APK_NAME = PACKAGE + '.apk'
 # add-on modules: one more content file each, which the game downloads beside footlong.base.hdog when the account owns
 # it. RETUBED takes one along when it is there (recomp/player/convert_content.py ADDONS pins the same hashes).
+# 'sha256' is the pack a headset on the supported build holds (v200599: the pre-order sight is no melee weapon any
+# more, one flag of one component). 'also' are packs of earlier builds, which a game set up before that update keeps
+# beside its content file: the same items, converted the same way, and still taken along.
 ADDONS = {'footlong.preorder_meta.hdog': {'label': 'the pre-order pack',
-                                          'sha256': '3a15ae902d5c9018d5875cfc71161c4d8bb64daf6a66c190d03c1168004f0874'}}
+                                          'sha256': '6deafa3eba338aa1f01ff962930f48474c4aa3072bba7b1c61bc79dfda948918',
+                                          'also': ('3a15ae902d5c9018d5875cfc71161c4d8bb64daf6a66c190d03c1168004f0874',)}}
+
+
+def addon_known(name, sha):
+    """true when the file of this name and SHA-256 is an add-on this release converts"""
+    meta = ADDONS.get(name)
+    return bool(meta) and sha in (meta['sha256'],) + tuple(meta.get('also', ()))
 
 
 def apk_version(path):
@@ -1079,7 +1089,8 @@ def cmd_extract(a):
         remote = content.rsplit('/', 1)[0] + '/' + name
         local = os.path.join(out, PACKAGE, name)
         if adb.exists(remote):
-            items.append({'label': meta['label'], 'remote': remote, 'rel': PACKAGE + '/' + name, 'sha': meta['sha256']})
+            items.append({'label': meta['label'], 'remote': remote, 'rel': PACKAGE + '/' + name, 'sha': meta['sha256'],
+                          'addon': True})
         elif os.path.isfile(local):
             os.remove(local)
     stamp = load_stamp(out)
@@ -1133,7 +1144,16 @@ def cmd_extract(a):
     say('', 'Result:')
     wrong = False
     for it in items:
-        ok = it['hash'] == it['sha']
+        ok = it['hash'] == it['sha'] or (it.get('addon') and addon_known(os.path.basename(it['rel']), it['hash']))
+        if it.get('addon') and not ok:
+            # An add-on is optional: one of another version does not stop the copy of the game. Its file is not kept
+            # (the window and the build go by what is beside the content file), and it stays on the headset.
+            if os.path.isfile(it['local']):
+                os.remove(it['local'])
+            if stamp.pop(it['rel'], None) is not None:
+                save_stamp(out, stamp)
+            say(f'  {it["label"]}: left out', '      different version (this RETUBED release cannot convert it)')
+            continue
         wrong |= not ok
         say(f'  {it["label"]}: {it["local"]}', '      ' + ('supported build' if ok else
                                                            'different build (this RETUBED release cannot convert it)'))

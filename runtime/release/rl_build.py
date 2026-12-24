@@ -937,7 +937,7 @@ class Build:
             return EXIT['memory'], ['The build ran out of memory: close other programs (browsers, games) and press '
                                     'Set Up again. It continues where it stopped.', last]
         if 'is not the supported build' in text:
-            return EXIT['wrong_input'], [(INPUT_APK, 'This APK is not build v200599 (20261215C), the one this release '
+            return EXIT['wrong_input'], [(INPUT_APK, 'This APK is not build v200609 (20261221A), the one this release '
                                                  'converts.')]
         if 'filename or extension is too long' in text.lower() or 'PathTooLongException' in text:
             return EXIT['path'], ['The filename or extension is too long. Use a library folder with a shorter path, '

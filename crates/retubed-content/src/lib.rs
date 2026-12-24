@@ -85,7 +85,7 @@ fn native_tool_hash(stage: &str) -> String {
 
 struct ExpectedHashes {
     supported: BTreeMap<String, String>,
-    addons: BTreeMap<String, String>,
+    addons: BTreeMap<String, Vec<String>>,
 }
 
 /// Load expected build hashes from `<repo_root>/recomp/supported.json` (and any additional
@@ -93,7 +93,7 @@ struct ExpectedHashes {
 /// hex digests in source.
 fn load_expected_hashes(repo_root: &Path) -> ExpectedHashes {
     let mut supported = BTreeMap::new();
-    let mut addons = BTreeMap::new();
+    let mut addons: BTreeMap<String, Vec<String>> = BTreeMap::new();
 
     let rt = retubed_core::util::runtime_dir(repo_root);
     if let Ok(text) = fs::read_to_string(rt.join("supported.json")) {
@@ -110,8 +110,17 @@ fn load_expected_hashes(repo_root: &Path) -> ExpectedHashes {
                 }
                 if let Some(map) = game.get("addons").and_then(|v| v.as_object()) {
                     for (k, v) in map {
+                        let key = k.to_ascii_lowercase();
                         if let Some(h) = v.as_str() {
-                            addons.insert(k.to_ascii_lowercase(), h.to_ascii_lowercase());
+                            addons.insert(key, vec![h.to_ascii_lowercase()]);
+                        } else if let Some(arr) = v.as_array() {
+                            let list: Vec<String> = arr
+                                .iter()
+                                .filter_map(|x| x.as_str().map(|s| s.to_ascii_lowercase()))
+                                .collect();
+                            if !list.is_empty() {
+                                addons.insert(key, list);
+                            }
                         }
                     }
                 }
@@ -120,22 +129,38 @@ fn load_expected_hashes(repo_root: &Path) -> ExpectedHashes {
     }
 
     // Supplement with SUPPORTED / ADDONS from convert_content.py when not yet in supported.json.
-    if let Ok(py) = fs::read_to_string(
-        rt.join("player").join("convert_content.py"),
-    ) {
-        let entry_re = Regex::new(r#"'([^']+)':\s*'([0-9a-fA-F]{64})'"#).ok();
+    if let Ok(py) = fs::read_to_string(rt.join("player").join("convert_content.py")) {
+        let single_re = Regex::new(r#"'([^']+)':\s*'([0-9a-fA-F]{64})'"#).ok();
+        let addon_re =
+            Regex::new(r#"(?s)'([^']+)':\s*(?:'([0-9a-fA-F]{64})'|\(([^)]*)\))"#).ok();
+        let hex_re = Regex::new(r#"'([0-9a-fA-F]{64})'"#).ok();
         let section_re = Regex::new(r"(?s)(SUPPORTED|ADDONS)\s*=\s*\{([^}]*)\}").ok();
-        if let (Some(sre), Some(ere)) = (section_re, entry_re) {
+        if let (Some(sre), Some(ere), Some(are), Some(hre)) =
+            (section_re, single_re, addon_re, hex_re)
+        {
             for cap in sre.captures_iter(&py) {
                 let kind = &cap[1];
                 let body = &cap[2];
-                for ec in ere.captures_iter(body) {
-                    let key = ec[1].to_ascii_lowercase();
-                    let hash = ec[2].to_ascii_lowercase();
-                    if kind == "SUPPORTED" {
-                        supported.entry(key).or_insert(hash);
-                    } else {
-                        addons.entry(key).or_insert(hash);
+                if kind == "SUPPORTED" {
+                    for ec in ere.captures_iter(body) {
+                        supported
+                            .entry(ec[1].to_ascii_lowercase())
+                            .or_insert_with(|| ec[2].to_ascii_lowercase());
+                    }
+                } else {
+                    for ac in are.captures_iter(body) {
+                        let key = ac[1].to_ascii_lowercase();
+                        let mut hashes = Vec::new();
+                        if let Some(m) = ac.get(2) {
+                            hashes.push(m.as_str().to_ascii_lowercase());
+                        } else if let Some(tup) = ac.get(3) {
+                            for hc in hre.captures_iter(tup.as_str()) {
+                                hashes.push(hc[1].to_ascii_lowercase());
+                            }
+                        }
+                        if !hashes.is_empty() {
+                            addons.entry(key).or_insert(hashes);
+                        }
                     }
                 }
             }
@@ -569,7 +594,7 @@ pub fn run_content_stage(
         }
         let h = sha256_file(&p)?;
         match expected.addons.get(&name) {
-            Some(exp) if exp == &h || opts.allow_unknown => {
+            Some(exp) if exp.iter().any(|x| x == &h) || opts.allow_unknown => {
                 wanted.insert(name, (p, h));
             }
             Some(_) => {
@@ -714,6 +739,28 @@ pub fn run_textures_stage(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn load_expected_hashes_parses_addon_tuple() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..");
+        let expected = load_expected_hashes(&root);
+        let hashes = expected
+            .addons
+            .get("footlong.preorder_meta.hdog")
+            .expect("footlong.preorder_meta.hdog entry");
+        assert!(
+            hashes.contains(
+                &"6deafa3eba338aa1f01ff962930f48474c4aa3072bba7b1c61bc79dfda948918".to_string()
+            ),
+            "missing v200599+ preorder hash: {hashes:?}"
+        );
+        assert!(
+            hashes.contains(
+                &"3a15ae902d5c9018d5875cfc71161c4d8bb64daf6a66c190d03c1168004f0874".to_string()
+            ),
+            "missing earlier preorder hash: {hashes:?}"
+        );
+    }
 
     #[test]
     fn plain_path_str_strips_windows_verbatim_prefix() {

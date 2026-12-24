@@ -993,7 +993,7 @@ def cmd_addons(a):
         tmp = os.path.join(kept, name + '.part')
         try:
             pull(tmp) if pull else shutil.copyfile(src, tmp)
-            if H.sha256_file(tmp) != H.ADDONS[name]['sha256']:
+            if not H.addon_known(name, H.sha256_file(tmp)):
                 line(f'{name} {where}: another version than this RETUBED converts, left out')
                 return False
             os.replace(tmp, os.path.join(kept, name))

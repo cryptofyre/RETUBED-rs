@@ -11,6 +11,7 @@ using Footlong;
 using Unity.Profiling;
 using Unity.Profiling.LowLevel.Unsafe;     // ProfilerRecorderHandle (no unsafe code)
 using UnityEngine;
+using UnityEngine.LowLevel;
 using UnityEngine.Profiling;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -30,12 +31,13 @@ namespace PortTest
     // outside the frozen thread, when the main thread stopped and where in the frame it was, and what the game was doing.
     //
     // Every line: "<local time> f<frame> <kind> <text>"; continuation lines begin with "    | ". Kinds:
-    //   HB     once a second (main thread): frame times, CPU / GPU times when the player measures them, memory, scene,
+    //   HB     once a second (main thread): frame times, the average time of each part of the frame (the SLOW line's
+    //          parts, over every frame of the second), CPU / GPU times when the player measures them, memory, scene,
     //          game mode, Facility run, player position, the head's up vector in the tracking space (RecompTrackingGuard),
     //          counts (Sosigs, projectiles, particles, lights, sound channels), XR session state, pause, spectator camera,
     //          shots in the last second, each controller's state and where it is from the head, what each hand points
     //          at in a menu, the trigger, grip, and menu presses of the last second, and in a menu scene where the menu
-    //          is from the view (RecompDebugInput)
+    //          is from the view (RecompDebugInput), and what this log's own heartbeat and counts cost
     //   STALL  the watchdog thread: the main thread has not moved for 250 ms (where it stopped, what happened last,
     //          memory), then once a second while it lasts, then "STALL over after N ms"
     //   SLOW   a frame over 50 ms, with the time spent in each part of the frame
@@ -94,7 +96,12 @@ namespace PortTest
         static RecompDebugLog instance;
 
         // ---- the main thread's snapshot, for the watchdog (written only by the main thread)
-        internal const int PhStart = 0, PhFixed = 1, PhUpdate = 2, PhLate = 3, PhBeforeRender = 4, PhRender = 5, PhAfterRender = 6;
+        internal const int PhStart = 0, PhFixed = 1, PhUpdate = 2, PhLate = 3, PhBeforeRender = 4, PhRender = 5, PhAfterRender = 6, PhLoopStart = 7;
+        // PhAfterRender ends and PhLoopStart begins where the engine starts its next turn of the player loop (HookLoopStart).
+        // The wait for the next XR frame is in one of the two; which one has not been established. Without the hook
+        // PhAfterRender lasts until the next FixedUpdate or Update, as it did up to 0.2.20 (its name here; with the hook
+        // it is AfterRenderSplit).
+        const string AfterRenderSplit = "the end of the frame after rendering: GPU submit, present, XR frame end (the wait for the next XR frame is here or at the start of the next frame)";
         static readonly string[] PhaseNames =
         {
             "start-up (before the first frame)",
@@ -104,6 +111,7 @@ namespace PortTest
             "XR pose update before rendering",
             "rendering (URP)",
             "after rendering: GPU submit, present, XR frame end, and waiting for the next XR frame",
+            "the start of the next frame, before FixedUpdate and Update: the engine's time, XR, and input updates (the wait for the next XR frame is here or at the end of the frame before)",
         };
         static long progressTicks;          // Stopwatch time of the last phase change (Interlocked)
         static volatile int phase, frame;
@@ -115,8 +123,13 @@ namespace PortTest
         static int recentNext;
 
         // ---- frame statistics (main thread)
-        static readonly long[] mark = new long[7];        // when each phase began in the frame being measured
+        static readonly long[] mark = new long[8];        // when each phase began in the frame being measured
         static long frameStart, fixedFirst, renderFirst, renderLast;
+        // the parts of the frame summed over the second, for the heartbeat's averages (the SLOW line's parts)
+        const int PScripts = 0, PAfterLate = 1, PPose = 2, PRender = 3, PEnd = 4, PNextStart = 5, PPhysics = 6;
+        static readonly long[] partTicks = new long[7];
+        static int partFrames, splitFrames, fixedSteps, loopTurns;
+        static bool loopHooked;
         static int framesInSecond, slow20, slow50, worstFrame;
         static double minMs = double.MaxValue, maxMs, sumMs;
         static long secondStart;
@@ -134,6 +147,14 @@ namespace PortTest
 
         // ---- counts, one probe per frame after a heartbeat
         static int countStep;
+        // what the last Sosig, particle system, and light count cost, and when each may be made again (CountDue)
+        const int CSosigs = 0, CParticles = 1, CLights = 2;
+        static readonly double[] countMs = new double[3];
+        static readonly long[] countNext = new long[3];
+        static double heartbeatMs;
+        static FieldInfo aiManagerField;
+        static bool aiManagerTried, sosigListChecked, sosigListWrong;
+        static int sosigListTries;
         static int sosigs = -1, lastSosigs = -1, particlesPlaying = -1, particleCount = -1, lights = -1, shadowLights = -1;
         static int projectiles = -1, entities = -1, fmodChannels = -1, fmodReal = -1;
         static object ecsWorldOwner;
@@ -195,6 +216,8 @@ namespace PortTest
             Safe(() => engineTail = new Tail(Application.consoleLogPath, "engine log"), "engine log reader");
             Raw(HeaderEnd);
             Raw("lines: <local time> f<frame> <kind> <text>; kinds: HB heartbeat (1/s), STALL watchdog, SLOW frame over 50 ms, EV event, SHOT player shot (and its muzzle light), ESHOT a shot by anyone else (a Sosig, a turret; and its muzzle light), HIT / DMG / DIE the player hit, damaged, killed, XR a VR runtime or graphics device line of the engine log, LOG/WRN/ERR/EXC/AST Unity messages");
+            Raw("HB parts avg ms: the frame from one Update to the next, averaged over the second's frames: scripts (Update to the end of LateUpdate), after LateUpdate (UI, particles, preparing the frame), XR pose, rendering (URP on the main thread, every camera), frame end (after rendering: GPU submit, present, XR frame end), next frame start (the engine's time, XR, and input updates before FixedUpdate and Update), physics (the fixed steps before the next Update, with their number in the second). The wait for the next XR frame is in frame end or in next frame start. Without the mark between the two they are one part, submit / present / XR wait. SLOW has the same parts for one frame.");
+            Raw("HB log cost ms: what this log's own work cost on the main thread: the heartbeat before this one, and the last count of Sosigs (the game's own list), particle systems, and lights (a search of the scene each). A count is made again only after 1000 times what it cost, 30 s at most, so the counts take a thousandth of the time: a count that costs over 1 ms is older than a second.");
             watchdog = new Thread(Watch) { IsBackground = true, Name = "RETUBED debug watchdog", Priority = System.Threading.ThreadPriority.AboveNormal };
             watchdog.Start();
             var go = new GameObject("Recomp.DebugLog");
@@ -388,6 +411,7 @@ namespace PortTest
             RenderPipelineManager.beginContextRendering += (ctx, cams) => { long t = Mark(PhRender); if (renderFirst == 0) renderFirst = t; };
             RenderPipelineManager.endContextRendering += (ctx, cams) => { renderLast = Mark(PhAfterRender); };
             Application.onBeforeRender += () => Mark(PhBeforeRender);
+            HookLoopStart();
             try
             {
                 var t = Type.GetType("PortTest.OpenXR.PortHandTracking, PortTest.OpenXR");
@@ -1039,7 +1063,45 @@ namespace PortTest
         {
             long t = Mark(PhFixed);
             if (fixedFirst == 0) fixedFirst = t;
+            fixedSteps++;
         }
+
+        // ---- the start of every turn of the engine's player loop: one system put first in the loop (debug mode only).
+        // It splits the time after rendering into the end of one frame and the start of the next, for the watchdog's
+        // "in:" phase, SLOW, and the heartbeat's parts. The game changes the loop the same way (UpdateManager,
+        // LaserRaycasts: get the current loop, add, set), so each keeps the other's entries; if the entry is ever
+        // gone, the heartbeat puts it back (no turns counted in a second).
+        struct RecompDebugLoopStart { }
+
+        static void HookLoopStart()
+        {
+            try
+            {
+                var loop = PlayerLoop.GetCurrentPlayerLoop();
+                var subs = loop.subSystemList;
+                if (subs == null || subs.Length == 0) return;
+                foreach (var sys in subs) if (sys.type == typeof(RecompDebugLoopStart)) { loopHooked = true; return; }
+                if (loopHooked) Event("the player loop no longer had this log's mark at its start: put back");
+                var with = new PlayerLoopSystem[subs.Length + 1];
+                with[0] = new PlayerLoopSystem { type = typeof(RecompDebugLoopStart), updateDelegate = OnLoopStart };
+                Array.Copy(subs, 0, with, 1, subs.Length);
+                loop.subSystemList = with;
+                PlayerLoop.SetPlayerLoop(loop);
+                loopHooked = true;
+                PhaseNames[PhAfterRender] = AfterRenderSplit;
+            }
+            catch (Exception) { loopHooked = false; }
+        }
+
+        static void OnLoopStart()
+        {
+            if (!Active || quitting) return;
+            // the first turn has no frame before it: the phase stays "start-up" until the first FixedUpdate or Update
+            if (frameStart != 0) Mark(PhLoopStart);
+            loopTurns++;
+        }
+
+        static long Span(long a, long b) => a != 0 && b > a ? b - a : 0;
 
         // the start of a frame's Update: the frame before is complete
         internal static void OnUpdate()
@@ -1056,15 +1118,37 @@ namespace PortTest
                 if (ms < minMs) minMs = ms;
                 if (ms > maxMs) { maxMs = ms; worstFrame = frame - 1; }
                 if (ms > 20) slow20++;
+                long late = mark[PhLate] > frameStart ? mark[PhLate] : 0;
+                long before = mark[PhBeforeRender] > frameStart ? mark[PhBeforeRender] : 0;
+                long next = fixedFirst != 0 ? fixedFirst : now;
+                // the next turn of the player loop began after this frame's rendering: the mark between the two
+                long loop = renderLast != 0 && mark[PhLoopStart] > renderLast && mark[PhLoopStart] <= next ? mark[PhLoopStart] : 0;
+                if (late != 0 && renderFirst != 0 && renderLast != 0)
+                {
+                    // a frame that rendered: its parts for the second's averages (a part whose marks are out of
+                    // order counts 0, as SLOW says "-")
+                    long rb = before != 0 ? before : renderFirst;
+                    partFrames++;
+                    partTicks[PScripts] += Span(frameStart, late);
+                    partTicks[PAfterLate] += Span(late, rb);
+                    partTicks[PPose] += Span(before, renderFirst);
+                    partTicks[PRender] += Span(renderFirst, renderLast);
+                    if (loop != 0)
+                    {
+                        splitFrames++;
+                        partTicks[PEnd] += Span(renderLast, loop);
+                        partTicks[PNextStart] += Span(loop, next);
+                    }
+                    else partTicks[PEnd] += Span(renderLast, next);
+                    partTicks[PPhysics] += Span(fixedFirst, now);
+                }
                 if (ms > SlowMs)
                 {
                     slow50++;
-                    long late = mark[PhLate] > frameStart ? mark[PhLate] : 0;
-                    long before = mark[PhBeforeRender] > frameStart ? mark[PhBeforeRender] : 0;
-                    long next = fixedFirst != 0 ? fixedFirst : now;
                     string Seg(long a, long b) => a != 0 && b != 0 && b >= a ? ((b - a) / f).ToString("0.0", CultureInfo.InvariantCulture) : "-";
                     Line("SLOW", $"frame {frame - 1}: {ms:0.0} ms = scripts {Seg(frameStart, late)}, after LateUpdate {Seg(late, before != 0 ? before : renderFirst)}, " +
-                                 $"XR pose {Seg(before, renderFirst)}, rendering {Seg(renderFirst, renderLast)}, submit / present / XR wait {Seg(renderLast, next)}, " +
+                                 $"XR pose {Seg(before, renderFirst)}, rendering {Seg(renderFirst, renderLast)}, " +
+                                 (loop != 0 ? $"frame end {Seg(renderLast, loop)}, next frame start {Seg(loop, next)}, " : $"submit / present / XR wait {Seg(renderLast, next)}, ") +
                                  $"physics {Seg(fixedFirst, now)}");
                 }
             }
@@ -1112,8 +1196,10 @@ namespace PortTest
                 if (secondStart == 0) secondStart = Stopwatch.GetTimestamp();
                 if (Stopwatch.GetTimestamp() - secondStart >= Stopwatch.Frequency)
                 {
+                    long h0 = Stopwatch.GetTimestamp();
                     Heartbeat();
                     secondStart = Stopwatch.GetTimestamp();
+                    heartbeatMs = (secondStart - h0) * 1000.0 / Stopwatch.Frequency;
                     countStep = 1;
                 }
                 else if (countStep > 0) Count();
@@ -1210,17 +1296,80 @@ namespace PortTest
             return s.ToString(CultureInfo.InvariantCulture);
         }
 
-        // ---- the counts: one each frame after a heartbeat (no frame pays for all of them)
+        // ---- the counts: one each frame after a heartbeat (no frame pays for all of them). Each is timed, and a count
+        // that cost T is not made again before 1000 x T has passed (30 s at most): together they take a thousandth of
+        // the game's time, whatever the scene holds. Up to 0.2.20 all were made every second, and the Sosig count was a
+        // search of the scene for a script type: in a Facility level it was the second's longest frame in a third of the
+        // seconds of a player's log, and every second there had frames over 20 ms that the Hub's seconds did not.
+        static bool CountDue(int which) => Stopwatch.GetTimestamp() >= countNext[which];
+
+        static void CountTook(int which, long from)
+        {
+            long now = Stopwatch.GetTimestamp();
+            double ms = (now - from) * 1000.0 / Stopwatch.Frequency;
+            countMs[which] = ms;
+            countNext[which] = now + (long)(System.Math.Min(ms, 30.0) * Stopwatch.Frequency);      // ms x 1000 = that many seconds
+        }
+
+        // the Sosigs of the scene from the game's own list (AIManager.sosigs: Sosig.Start adds itself), read without
+        // Singleton<T>.I (its first call searches the scene and remembers the answer). A destroyed Sosig the game left
+        // in the list and one on an inactive object are not counted, as the search did not count them.
+        internal static int CountSosigs()
+        {
+            if (!aiManagerTried)
+            {
+                aiManagerTried = true;
+                aiManagerField = typeof(Singleton<AIManager>).GetField("_instance", Any);
+            }
+            if (aiManagerField == null) return FindObjectsByType<Sosig>(FindObjectsSortMode.None).Length;
+            var manager = aiManagerField.GetValue(null) as AIManager;
+            if (manager == null || manager.sosigs == null) return 0;
+            var list = manager.sosigs;
+            int n = 0;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var s = list[i];
+                if (s != null && s.gameObject.activeInHierarchy) n++;
+            }
+            return n;
+        }
+
+        // once a session, the first time the game's list has Sosigs: the same number as a search of the scene finds?
+        // A Sosig made in this frame is in the scene before its Start has put it in the list, so a difference must
+        // hold for three counts in a row before the search is used instead (with its cost, and its pacing).
+        static void CheckSosigList()
+        {
+            int found = Try(() => FindObjectsByType<Sosig>(FindObjectsSortMode.None).Length, -1);
+            if (found < 0) return;
+            if (found == sosigs)
+            {
+                sosigListChecked = true;
+                Event($"Sosig count: the game's own list has {sosigs}, and a search of the scene finds the same (the list is used from here on)");
+            }
+            else if (++sosigListTries >= 3)
+            {
+                sosigListWrong = true;
+                Event($"Sosig count: the game's own list has {sosigs}, a search of the scene finds {found}, three counts in a row: the search is used from here on");
+                sosigs = found;
+            }
+        }
+
         static void Count()
         {
+            long t0 = Stopwatch.GetTimestamp();
             switch (countStep++)
             {
                 case 1:
-                    sosigs = Try(() => FindObjectsByType<Sosig>(FindObjectsSortMode.None).Length, -1);
+                    if (!CountDue(CSosigs)) break;
+                    sosigs = Try(() => sosigListWrong ? FindObjectsByType<Sosig>(FindObjectsSortMode.None).Length : CountSosigs(), -1);
+                    CountTook(CSosigs, t0);
+                    // the one check of the list is not in the count's cost: its line says when it was made
+                    if (!sosigListChecked && !sosigListWrong && sosigs > 0) CheckSosigList();
                     if (sosigs != lastSosigs && lastSosigs >= 0 && sosigs >= 0) Event($"Sosigs {lastSosigs} -> {sosigs}");
                     lastSosigs = sosigs;
                     break;
                 case 2:
+                    if (!CountDue(CParticles)) break;
                     try
                     {
                         var all = FindObjectsByType<ParticleSystem>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
@@ -1229,8 +1378,10 @@ namespace PortTest
                         particlesPlaying = playing; particleCount = count;
                     }
                     catch (Exception) { particlesPlaying = -1; }
+                    CountTook(CParticles, t0);
                     break;
                 case 3:
+                    if (!CountDue(CLights)) break;
                     try
                     {
                         var all = FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
@@ -1239,6 +1390,7 @@ namespace PortTest
                         lights = on; shadowLights = shadows;
                     }
                     catch (Exception) { lights = -1; }
+                    CountTook(CLights, t0);
                     break;
                 case 4:
                     try
@@ -1285,6 +1437,17 @@ namespace PortTest
             sb.Append("fps ").Append(framesInSecond).Append(" frame ms min/avg/max ")
               .Append((framesInSecond > 0 ? minMs : 0).ToString("0.0", ci)).Append('/').Append(avg.ToString("0.0", ci)).Append('/').Append(maxMs.ToString("0.0", ci))
               .Append(" worst f").Append(worstFrame).Append(", over 20 ms ").Append(slow20).Append(", over 50 ms ").Append(slow50);
+            if (partFrames > 0)
+            {
+                double per = 1000.0 / Stopwatch.Frequency / partFrames;
+                string P(int i) => (partTicks[i] * per).ToString("0.0", ci);
+                sb.Append("; parts avg ms: scripts ").Append(P(PScripts)).Append(", after LateUpdate ").Append(P(PAfterLate))
+                  .Append(", XR pose ").Append(P(PPose)).Append(", rendering ").Append(P(PRender));
+                // the mark between the two in every frame of the second, or the two as one part
+                if (splitFrames == partFrames) sb.Append(", frame end ").Append(P(PEnd)).Append(", next frame start ").Append(P(PNextStart));
+                else sb.Append(", submit / present / XR wait ").Append(((partTicks[PEnd] + partTicks[PNextStart]) * per).ToString("0.0", ci));
+                sb.Append(", physics ").Append(P(PPhysics)).Append(" in ").Append(fixedSteps).Append(" steps");
+            }
             if (timingFrames > 0)
                 sb.Append("; cpu main avg/max ").Append((cpuSum / timingFrames).ToString("0.0", ci)).Append('/').Append(cpuMax.ToString("0.0", ci))
                   .Append(" render thread avg ").Append((renderThreadSum / timingFrames).ToString("0.0", ci))
@@ -1328,6 +1491,8 @@ namespace PortTest
             sb.Append("; sosigs ").Append(sosigs).Append(", projectiles ").Append(projectiles).Append(" (ECS entities ").Append(entities)
               .Append("), particle systems playing ").Append(particlesPlaying).Append(" (").Append(particleCount).Append(" particles), lights ").Append(lights)
               .Append(" (").Append(shadowLights).Append(" with shadows), sound channels ").Append(fmodChannels).Append(" (").Append(fmodReal).Append(" real)");
+            sb.Append("; log cost ms: heartbeat ").Append(heartbeatMs.ToString("0.0", ci)).Append(", Sosig count ").Append(countMs[CSosigs].ToString("0.00", ci))
+              .Append(", particle count ").Append(countMs[CParticles].ToString("0.00", ci)).Append(", light count ").Append(countMs[CLights].ToString("0.00", ci));
             sb.Append("; shots: player ").Append(playerShots).Append(", Sosigs ").Append(sosigShots).Append(", turrets and others ").Append(otherShots)
               .Append(", explosions ").Append(explosions);
             sb.Append("; XR ").Append(SessionName(lastSessionState)).Append(lastDisplay ? " display on" : " display off");
@@ -1346,6 +1511,9 @@ namespace PortTest
             if (enemyShotLines > 20) Line("ESHOT", $"({enemyShotLines - 20} more shots by others in this second, not listed)");
             gcBase = gc;
             framesInSecond = slow20 = slow50 = 0;
+            if (loopTurns == 0) HookLoopStart();           // the entry is gone from the player loop: put it back
+            Array.Clear(partTicks, 0, partTicks.Length);
+            partFrames = splitFrames = fixedSteps = loopTurns = 0;
             minMs = double.MaxValue; maxMs = sumMs = 0;
             cpuSum = cpuMax = gpuSum = gpuMax = presentSum = renderThreadSum = 0; timingFrames = 0;
             mainSum = mainMax = loopSum = loopMax = 0; busyFrames = 0;
@@ -1640,7 +1808,58 @@ namespace PortTest
             catch (Exception e) { Log("info: engine log not read: " + e.Message); }
             CheckShotsAndXr(lines);
             CheckInput(lines);
+            CheckParts(lines);
             Log($"{passed} passed, {failed} failed");
+        }
+
+        // the parts of the frame and this log's own cost in the heartbeat (0.2.21)
+        void CheckParts(string[] lines)
+        {
+            var frameRx = new System.Text.RegularExpressions.Regex(@" HB fps (\d+) frame ms min/avg/max [\d.]+/([\d.]+)/[\d.]+");
+            var partsRx = new System.Text.RegularExpressions.Regex(@"; parts avg ms: scripts ([\d.]+), after LateUpdate ([\d.]+), XR pose ([\d.]+), rendering ([\d.]+), (?:frame end ([\d.]+), next frame start ([\d.]+)|submit / present / XR wait ([\d.]+)), physics ([\d.]+) in (\d+) steps");
+            var costRx = new System.Text.RegularExpressions.Regex(@"; log cost ms: heartbeat ([\d.]+), Sosig count ([\d.]+), particle count ([\d.]+), light count ([\d.]+)");
+            int hb = 0, parts = 0, split = 0, sums = 0, steps = 0, costs = 0, sosigCheap = 0;
+            double sosigMost = 0, countMost = 0, heartbeatMost = 0;
+            string sample = "none", costSample = "none";
+            double F(System.Text.RegularExpressions.Group g) => g.Success ? double.Parse(g.Value, CultureInfo.InvariantCulture) : 0;
+            foreach (string l in lines)
+            {
+                var fm = frameRx.Match(l);
+                if (!fm.Success) continue;
+                hb++;
+                var m = partsRx.Match(l);
+                if (m.Success)
+                {
+                    parts++;
+                    if (m.Groups[5].Success) split++;
+                    double avg = F(fm.Groups[2]), sum = 0;
+                    for (int g = 1; g <= 8; g++) sum += F(m.Groups[g]);
+                    // the parts are the whole frame from one Update to the next (rounded to 0.1 each; a second with a
+                    // frame that did not render, or a long stall, averages over other frames)
+                    if (System.Math.Abs(sum - avg) <= System.Math.Max(0.6, avg * 0.15)) { sums++; sample = m.Value + " = " + sum.ToString("0.0", CultureInfo.InvariantCulture) + " of " + fm.Groups[2].Value; }
+                    if (int.Parse(m.Groups[9].Value, CultureInfo.InvariantCulture) > 0) steps++;
+                }
+                var c = costRx.Match(l);
+                if (c.Success)
+                {
+                    costs++;
+                    double s = F(c.Groups[2]);
+                    if (s < 1.0) sosigCheap++;
+                    sosigMost = System.Math.Max(sosigMost, s);
+                    countMost = System.Math.Max(countMost, System.Math.Max(F(c.Groups[3]), F(c.Groups[4])));
+                    heartbeatMost = System.Math.Max(heartbeatMost, F(c.Groups[1]));
+                    costSample = c.Value;
+                }
+            }
+            Expect(hb >= 3 && parts >= hb - 1 && sums >= parts - 3 && steps >= parts - 1,
+                   $"the parts of the frame in the heartbeat add up to the frame time: {parts} of {hb} heartbeats, {sums} within 15% (or 0.6 ms) of the average frame, {steps} with fixed steps ({sample})");
+            Expect(split >= parts - 1 && split > 0, $"the mark at the start of the player loop splits the time after rendering: {split} of {parts} heartbeats have 'frame end' and 'next frame start'");
+            Expect(costs == hb && sosigCheap == costs,
+                   $"this log's own cost in every heartbeat, the Sosig count under 1 ms: {costs} of {hb}, Sosig count at most {sosigMost:0.00} ms, particle and light counts at most {countMost:0.00} ms, heartbeat at most {heartbeatMost:0.0} ms ({costSample})");
+            int listed = -2, found = -1;
+            try { listed = RecompDebugLog.CountSosigs(); found = FindObjectsByType<Sosig>(FindObjectsSortMode.None).Length; }
+            catch (Exception e) { Log("info: Sosig count: " + e.GetType().Name + ": " + e.Message); }
+            Expect(listed == found, $"the Sosig count from the game's own list is what a search of the scene finds: {listed} and {found}");
         }
 
         void CheckInput(string[] lines)

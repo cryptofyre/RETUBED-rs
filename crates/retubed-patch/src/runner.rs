@@ -224,7 +224,11 @@ pub fn run_patch_stage(opts: &PatchOptions) -> Result<PatchReport> {
                 gate: gate_ref,
             };
             native_ran += 1;
-            (entry.func)(tr, &mut ctx)?
+            match (entry.func)(tr, &mut ctx) {
+                Ok(res) => res,
+                Err(e) if opts.keep_going => (1, format!("ERROR: {e:#}\n")),
+                Err(e) => return Err(e),
+            }
         } else {
             if opts.mode == PatchMode::NativeOnly {
                 bail!("patch {name} has no native Rust implementation (mode=native-only)");

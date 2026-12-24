@@ -20,7 +20,7 @@ namespace PortTest
     //      logos level0 has (sprite names read from level0 with tools/level0_dump.py, listed in Expected below - not from
     //      the JSON the kit builds the scene with); the voxel grid has its 27 planes; no placeholder screen exists.
     //   2. Main menu (StartScreen content scene): MainMenuController active; the version label is Application.version and
-    //      is the Quest build's "20261210B" (globalgamemanagers PlayerSettings.bundleVersion); the logo shown is `logo`,
+    //      is the Quest build's "20261218C" (globalgamemanagers PlayerSettings.bundleVersion); the logo shown is `logo`,
     //      not `logo (1)`: on a genuine install Settings.EnglishLocale() is false (0x4D1B864) and Player.IsDetected() is
     //      false off Android, so Start (0x4CEEF38) leaves the scene's state (REPAIRS #320).
     //   3. Save selector: three slot cards, "Slot 1..3"; a card says "New game" exactly when the profile folder on disk has
@@ -44,7 +44,7 @@ namespace PortTest
     public sealed class BootflowProbe : MonoBehaviour
     {
         const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
-        const string QuestVersion = "20261210B";
+        const string QuestVersion = "20261218C";
 
         // level0: StartupLoadingScreen.screens = [Layout (1), Layout (2), Layout]; the logos each one shows (active Image
         // children), from _analysis/work/bootflow/tools/level0_dump.py

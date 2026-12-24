@@ -6,19 +6,19 @@
     {
       "id": "game",
       "role": "game",
-      "label": "Your copy of the game's app from your Quest: com.rustltd.h3vr2.apk, build v200599 (20261210B), about 111 MB.",
+      "label": "Your copy of the game's app from your Quest: com.rustltd.h3vr2.apk, build v200609 (20261218C), about 111 MB.",
       "help": "Copy it off your Quest in developer mode with adb: adb shell pm path com.rustltd.h3vr2, then adb pull that path. Only this build works.",
       "formats": [{ "type": "file", "extensions": ["apk"] }],
-      "sha256": "d7708b0509773b8460ee124bfe3af8d12d256808ac6d4e1414671326764933df",
-      "dumps": [{ "name": "Quest build v200599 (20261210B)", "size": 111033544, "crc32": "a7f07d5f" }]
+      "sha256": "60abef5ca4fc23fcc421c5cd15a6e3171ef7dc7094289318f65976dcda6c9d02",
+      "dumps": [{ "name": "Quest build v200609 (20261218C)", "size": 111078244, "crc32": "b9baef8b" }]
     },
     {
       "id": "content",
       "role": "update",
-      "label": "The game's content file from the same Quest: footlong.base.hdog, about 2.8 GB.",
+      "label": "The game's content file from the same Quest: footlong.base.hdog, about 2.9 GB.",
       "help": "On the Quest in Android/obb/com.rustltd.h3vr2 (adb pull /sdcard/Android/obb/com.rustltd.h3vr2). Start the game on the Quest once and let it finish its download first.",
       "formats": [{ "type": "file", "extensions": ["hdog"] }],
-      "sha256": "c15b57720a058792d884653d720f96e682aac8ef5c1180baaacaa2d698529ee0"
+      "sha256": "310b37b91c828c7b3342a33bd1e7e7769c39d290f49aedf8b1de0d5800232ac7"
     }
   ],
   "prepare": {
@@ -91,7 +91,7 @@
     "0": "ok",
     "1": "The game folder is incomplete. Press Set Up Again to build it again.",
     "2": "A launch option was not understood. Remove your own launch options and press Play again.",
-    "10": "One of your files is not the supported build v200599. Pick the APK and content file of that build.",
+    "10": "One of your files is not the supported build v200609. Pick the APK and content file of that build.",
     "11": "Not enough free disk space for the build (it needs about 14 GB).",
     "12": "The game's folder path is too long for the build. Move the game to a library folder with a shorter path, or turn on long paths in Windows.",
     "13": "This RETUBED folder is incomplete. Reinstall it.",

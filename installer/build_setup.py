@@ -7,7 +7,7 @@ With --build-zip (all-in-one mode): also produces
   <out>/SHA256SUMS.txt
 
 usage:
-  python installer/build_setup.py [--version 0.2.20] [--out <dir>]
+  python installer/build_setup.py [--version 0.2.23] [--out <dir>]
          [--fetch-release] [--cache-dir <dir>]
          [--release-dir <unpacked release dir or release .zip>] [--no-burst] [--burst-tgz <tgz>]
          [--sign] [--sign-cli <path>] [--build-zip] [--notes-file <path>]
@@ -61,7 +61,7 @@ def read_repo_version():
             ver = f.read().strip()
         if ver:
             return ver
-    return '0.2.20'
+    return '0.2.23'
 
 
 def read_notes_file(path):
@@ -219,14 +219,14 @@ def write_standalone_readme(top, version):
         '',
         'Included files:',
         '- RETUBED.exe                 Rust desktop launcher and setup window',
-        '- app/retubed-recomp.exe      Rust recompiler and patch runner (318 patches)',
+        '- app/retubed-recomp.exe      Rust recompiler and patch runner (320 patches)',
         '- app/converter/              Conversion scripts, patches, and Unity test kit',
         '',
         'Installing or upgrading:',
         f'- To upgrade an existing release, install into your existing folder (for example {example_dir}).',
         '  The installer keeps release.json and refreshes RELEASE_FILES.tsv.',
         '- To build an all-in-one installer from a release zip or folder:',
-        '  python installer/build_setup.py --release-dir <RETUBED-v0.2.20-Windows-x64.zip>',
+        '  python installer/build_setup.py --release-dir <RETUBED-v0.2.23-Windows-x64.zip>',
         '',
         'Project page: https://github.com/cryptofyre/RETUBED-rs',
         'License and third-party notices: app\\LICENSE and app\\NOTICE.md.',
@@ -552,7 +552,7 @@ def stage_files(stage, version, release_src, burst_tgz=None, sign=False, sign_cl
         stage_burst_package(app_dir, burst_tgz)
     write_standalone_readme(stage, version)
 
-    game_build = 'v200599'
+    game_build = 'v200609'
     sup_path = os.path.join(RUNTIME, 'supported.json')
     if os.path.isfile(sup_path):
         with open(sup_path, encoding='utf-8') as f:
@@ -679,7 +679,7 @@ def main(argv=None):
         update_doc = {
             'version': version,
             'build_id': rel_meta.get('build_id', ''),
-            'game_build': rel_meta.get('game_build', 'v200599'),
+            'game_build': rel_meta.get('game_build', 'v200609'),
             'zip': zip_name,
             'size': zip_size,
             'sha256': zip_sha,

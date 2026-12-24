@@ -38,7 +38,7 @@ in a USB 3 port of the PC (often blue, or marked SS).
 
 ## The setup says the game is the wrong version
 
-Your headset has a different version of the game than 20261215C (build v200599). The message names the version you
+Your headset has a different version of the game than 20261221A (build v200609). The message names the version you
 have. Only that build can be converted: a game update on your headset means waiting for a matching RETUBED release,
 and an older game means updating it.
 
@@ -122,6 +122,9 @@ RETUBED is a Windows program. Under Proton it is untested by me, but players rep
 - Under Wine or Proton the RETUBED window never says that no headset was found. Play always lets the game try.
 - If no picture comes in the headset, press **Zip my logs...** and send the zip. The launcher's log says which Wine
   version it ran under and what it found of Proton's OpenXR bridge.
+- PlayStation VR2 Sense controllers on Linux get a shorter vibration, because long vibrations upset their tracking
+  over Linux's Bluetooth. If you have the Bluetooth patch from the PSVR2 Toolkit's Linux guide, start with
+  `RETUBED.exe --play -- -pcvr-haptic-clips on` for the full vibration.
 
 ## "The VR session was lost"
 
@@ -304,6 +307,6 @@ game with `RETUBED.exe -- -pcvr-desktop-ui on`.
 
 ## Known issues
 
-- Only build v200599 of the game is supported.
+- Only build v200609 of the game is supported.
 - Some rarely used code of the game could not be recovered; the game skips it and lists it in the log.
 - The PC version renders with Vulkan only (the game's shaders are the Quest's Vulkan programs).

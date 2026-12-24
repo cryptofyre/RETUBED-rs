@@ -2,11 +2,11 @@
  "about": "The one game build the converter supports, and the pinned tools it uses. Any other APK is refused.",
  "game": {
   "package": "com.rustltd.h3vr2",
-  "build": "v200599",
-  "version_name": "20261215C",
-  "apk_sha256": "D7708B0509773B8460EE124BFE3AF8D12D256808AC6D4E1414671326764933DF",
-  "apk_size": 111033544,
-  "recover_output": "277EE39F900857D1E770DDB8D0F57D391C39F707FAF5B30D46DC1B8D1280CB10",
+  "build": "v200609",
+  "version_name": "20261221A",
+  "apk_sha256": "60ABEF5CA4FC23FCC421C5CD15A6E3171EF7DC7094289318F65976DCDA6C9D02",
+  "apk_size": 111078244,
+  "recover_output": "C4D275C279C1736D5F5143576EB93C1BED7FE88E427ADDBEBB24A3FD912095FB",
   "recover_output_about": "the recover stage's 'output' in <work>/manifest.json for this APK and the Rewind below (the same in every folder it was made in). A PC that gets another one runs the stage once more, then goes on and says so. Take it from a finished conversion when the game build or Rewind changes; leave it out to skip the check.",
   "unpack": {
    "libil2cpp.so": "lib/arm64-v8a/libil2cpp.so",

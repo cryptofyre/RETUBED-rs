@@ -134,6 +134,11 @@ namespace PortTest
             Set(a, "pos0", 0f); Set(a, "middle", mid); Set(a, "pos1", 1f);
             object l = FormatterServices.GetUninitializedObject(lifter);
             MethodInfo ra = lifter.GetMethod("ReadAnimation", All);
+            if (ra == null)
+            {
+                Check("ReadAnimation removed upstream (v200609+)", true, "skipped");
+                return;
+            }
             object[] args = { a, 0.8f };
             float got = (float)ra.Invoke(l, args);
             float want = 0.5f + (1f - 0.5f) * Clamp01((0.8f - 0.6f) / (1f - 0.6f));

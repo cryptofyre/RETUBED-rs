@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.23, 2026-12-24
+
+For game build v200609 (`20261221A`; in-game menu displays `20261218C`). Built on upstream RETUBED 0.2.22.
+
+- Updated the recompiler, patch pipeline (320 native Rust patches), build pins, and `PortTest.Game` probes for game build `v200609`, including new repairs for `ARStockFrictionLock.Update` (`#587`) and `MeatmasGiftSpawner` save/load (`#588`), re-lifted `ContentLoadManager.AbandonLoadRequest<T>`, `AIManager.SpawnSosigAsync` scoreable loot marking, `FirearmAiming.OffsetCache`, and `WearableSlot` removal.
+- Restored `port/gamever.py` so content helpers (`resources`, `loadingscene`, `fmod_key`) resolve the active game build automatically.
+- Ported upstream RETUBED 0.2.22: fixed setup from a Quest stopping when you own an alternate version of the pre-order DLC, and updated both Python and native Rust (`retubed-content`) add-on verification to accept multiple known add-on hashes.
+- Ported upstream RETUBED 0.2.21: fixed debug mode misrepresenting OpenXR GPU frametimes (removed redundant ×1000 scaling), eliminated per-second Facility Sosig-count hitches in debug mode by reading `AIManager.sosigs`, and added per-phase frame timing averages and debug-log self-cost reporting.
+
 ## 0.2.20, 2026-12-21
 
 For game build v200599 ("Update 2 - Patch 3").

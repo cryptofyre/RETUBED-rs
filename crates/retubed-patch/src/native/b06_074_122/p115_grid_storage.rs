@@ -8,6 +8,46 @@ const TAG: &str = "// REPAIRED (port/REPAIRS.md #115)";
 const BITS: &str = "global::Footlong.PortCompat.PortBits_Footlong.Of";
 const P: &str = "Footlong/Footlong/GridStorage.cs";
 
+fn tl_re(
+    s: &mut String,
+    line_regex: &str,
+    temp_regex: &str,
+    expr: &str,
+    tag: &str,
+    count: usize,
+    done: &mut Vec<String>,
+) -> Result<()> {
+    let re_line = Regex::new(line_regex)?;
+    let re_tok = Regex::new(&format!(
+        r#"__Rewind\.Opaque<(long|ulong)>\("__struct_bits\((?:{temp_regex})\)"\)"#
+    ))?;
+    let mut lines: Vec<String> = s.split('\n').map(String::from).collect();
+    let hits: Vec<usize> = lines
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| re_line.is_match(l))
+        .map(|(i, _)| i)
+        .collect();
+    if hits.len() != count {
+        bail!("115: {tag}: {} lines match {line_regex:?}", hits.len());
+    }
+    for i in hits {
+        let mut n = 0usize;
+        let replaced = re_tok.replace_all(&lines[i], |c: &regex::Captures<'_>| {
+            n += 1;
+            let typ = &c[1];
+            format!("(({typ}){BITS}({expr}))")
+        });
+        if n == 0 {
+            bail!("115: {tag}: no matching __struct_bits on line {}", i + 1);
+        }
+        lines[i] = format!("{replaced} {TAG}");
+    }
+    *s = lines.join("\n");
+    done.push(tag.to_string());
+    Ok(())
+}
+
 fn tl(
     s: &mut String,
     needle: &str,
@@ -106,18 +146,20 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
         1,
         &mut done,
     )?;
-    tl(
+    tl_re(
         &mut s,
-        "A1:1411:1:31:43:93728a79d0cd3a31:93728a79d0cd3a316898d648:b7942014a44ed6ecb4d16b2b",
-        &[("t23", "vector2Int")],
+        r#"ulong num2 = num \| \(ulong\)\(__Rewind\.Opaque<long>\("__struct_bits\(t\d+\)"\) << 32\);"#,
+        r"t\d+",
+        "vector2Int",
         "TryCloseFitInGrid rotation",
         1,
         &mut done,
     )?;
-    tl(
+    tl_re(
         &mut s,
-        "A1:1423:1:11:44:efb6baf7066c0e94:efb6baf7066c0e94825156c0:8a4e7eaf172979378794ebb4",
-        &[("t23", "vector2Int")],
+        r#"num4 = __Rewind\.Opaque<ulong>\("__struct_bits\(t\d+\)"\);"#,
+        r"t\d+",
+        "vector2Int",
         "TryCloseFitInGrid size",
         1,
         &mut done,
@@ -138,10 +180,11 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
         1,
         &mut done,
     )?;
-    tl(
+    tl_re(
         &mut s,
-        "A1:2608:1:52:31:5f593e7286763f98:5f593e7286763f98f726ad2e:8172d6d02830ebd3422d828d",
-        &[("t7", "rectMin")],
+        r#"if \(\(__Rewind\.Opaque<long>\("__struct_bits\(t\d+\)"\) & -9223372034707292160L\) != 0L\)"#,
+        r"t\d+",
+        "rectMin",
         "RestoreState non-negative",
         1,
         &mut done,

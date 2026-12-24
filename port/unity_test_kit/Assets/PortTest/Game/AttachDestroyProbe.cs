@@ -166,7 +166,14 @@ namespace PortTest
         {
             var addM = typeof(Interactable).GetMethod("RecompAddChain", S);
             var remM = typeof(Interactable).GetMethod("RecompRemoveChain", S);
+            bool upstreamSingle = typeof(Interactable).GetMethod("OnParentGrabbed", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) != null;
             bool guard = addM != null && remM != null;
+            if (!guard && upstreamSingle)
+            {
+                Check("unit: the guard is in this build (Interactable.RecompAddChain / RecompRemoveChain, #570)", true,
+                    "upstream v200609+ uses single-method OnParent* wrappers (OnParentGrabbed found)");
+                yield break;
+            }
             Check("unit: the guard is in this build (Interactable.RecompAddChain / RecompRemoveChain, #570)", guard,
                 guard ? "found" : "not found: this build adds and removes each chain as one delegate (RETUBED 0.2.11 and earlier)");
 

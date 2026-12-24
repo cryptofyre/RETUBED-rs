@@ -22,19 +22,19 @@ const SITES: [(&str, &str, &str, &str); 5] = [
     ),
     (
         "Footlong/Footlong/Player.cs",
-        "CG_CG_GetAllStorables_g__RecursiveScan_236_0_d",
+        r"CG_CG_GetAllStorables_g__RecursiveScan_\d+_0_d",
         "0x40F6E04",
         "lambda 0x4105A7C -> Dispose 0x4D150BC",
     ),
     (
         "Footlong/Footlong/Player.cs",
-        "CG_GetAllStorables_d__236",
+        r"CG_GetAllStorables_d__\d+",
         "0x40F6E10",
         "lambda 0x4105A88 -> Dispose 0x4D163B8",
     ),
     (
         "Footlong/Footlong/Player.cs",
-        "CG_GetAllStoredItems_d__237",
+        r"CG_GetAllStoredItems_d__\d+",
         "0x40F6E1C",
         "lambda 0x4105A94 = Dispose 0x4D1720C",
     ),
@@ -50,13 +50,15 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
             .get(rel)
             .ok_or_else(|| anyhow::anyhow!("{N}: missing file {rel}"))?
             .to_string();
-        let decl = format!("private sealed class {cls} ");
-        let d = s
-            .find(&decl)
+        let decl_re = Regex::new(&format!(r"private sealed class ({cls}) "))?;
+        let dm = decl_re
+            .captures(&s)
             .ok_or_else(|| anyhow::anyhow!("{N}: {cls} not found in {rel}"))?;
+        let d = dm.get(0).unwrap().start();
+        let matched_cls = dm[1].to_string();
         let brace = d + s[d..]
             .find('{')
-            .ok_or_else(|| anyhow::anyhow!("{N}: {cls} missing opening brace"))?;
+            .ok_or_else(|| anyhow::anyhow!("{N}: {matched_cls} missing opening brace"))?;
         let end = block_end(&s, brace)?;
         let body = &s[d..end];
         if body.contains(TAG) {
@@ -67,10 +69,10 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
         ))?;
         let lines: Vec<&str> = re.find_iter(body).map(|m| m.as_str()).collect();
         if lines.len() != 1 {
-            bail!("{N}: {cls}: the fault placeholder {native} is not there exactly once");
+            bail!("{N}: {matched_cls}: the fault placeholder {native} is not there exactly once");
         }
         if !body.contains("void IDisposable.Dispose()") {
-            bail!("{N}: {cls}: no IDisposable.Dispose()");
+            bail!("{N}: {matched_cls}: no IDisposable.Dispose()");
         }
         let line = lines[0];
         let indent_len = line.len() - line.trim_start_matches([' ', '\t']).len();

@@ -26,6 +26,12 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
     if s.contains(MARK) {
         return Ok((0, "068: already applied".into()));
     }
+    if s.contains("CachedPackedBankOpenCallbackDelegate") {
+        return Ok((
+            0,
+            "068: FMOD bank file callbacks already cached (upstream v200609+)".into(),
+        ));
+    }
     if s.matches(DECL).count() != 1 {
         bail!("068: anchor (CachedCallbackDelegate) not found");
     }

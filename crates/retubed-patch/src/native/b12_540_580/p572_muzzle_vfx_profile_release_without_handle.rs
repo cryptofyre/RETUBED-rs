@@ -25,6 +25,12 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
     let a = ms[0].end() - 1;
     let b = block_end(orig, a)?;
     let body = &orig[a..b];
+    if body.contains(".AbandonAndRelease();") {
+        return Ok((
+            0,
+            format!("{N}: VFXObject.ReleaseVfxPrefab calls AbandonAndRelease() (upstream v200609+)"),
+        ));
+    }
 
     let re_call = Regex::new(r"(?m)^(?P<i>[ \t]*)(?P<r>[A-Za-z_]\w*)\.Handle\.Release\(\);[ \t]*\r?$")?;
     let calls: Vec<_> = re_call.captures_iter(body).collect();

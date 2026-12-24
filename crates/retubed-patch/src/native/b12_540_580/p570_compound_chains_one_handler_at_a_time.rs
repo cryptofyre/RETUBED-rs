@@ -42,6 +42,14 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
     if orig.contains(TAG) {
         return Ok((0, format!("{N}: already applied")));
     }
+    let (a1, b1, _) = find_method(orig, "AddedToCompound")?;
+    let (a2, b2, _) = find_method(orig, "RemovedFromCompound")?;
+    if orig[a1..b1].contains("OnParentGrabbed") && orig[a2..b2].contains("OnParentGrabbed") {
+        return Ok((
+            0,
+            format!("{N}: Interactable uses single-method OnParent* wrappers (upstream v200609+)"),
+        ));
+    }
 
     let mut s = orig.to_string();
     let nl = if s.contains("\r\n") { "\r\n" } else { "\n" };

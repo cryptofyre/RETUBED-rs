@@ -13,9 +13,14 @@ namespace PortTest
     //   TryGetDroppedFrameCount     frames dropped since the last update        -> summed over the second
     //   TryGetFramePresentCount     times the current frame was presented       -> summed ("presented"), and the frames
     //                                                                               presented more than once ("repeated")
-    //   TryGetAppGPUTimeLastFrame   the game's GPU time of the last frame (s)   -> average / maximum in ms
-    //   TryGetCompositorGPUTimeLastFrame   the compositor's GPU time (s)        -> average / maximum in ms
-    //   TryGetMotionToPhoton        motion to photon (s)                        -> the last value in ms
+    //   TryGetAppGPUTimeLastFrame   the game's GPU time of the last frame (ms)  -> average / maximum in ms
+    //   TryGetCompositorGPUTimeLastFrame   the compositor's GPU time            -> average / maximum, as given
+    //   TryGetMotionToPhoton        motion to photon                            -> the last value, as given
+    // The unit: Unity's documentation says seconds, and the OpenXR plug-in gives the app GPU time in milliseconds.
+    // Checked against the runtime: a session whose heartbeats read 6 to 9 here had 6.4 ms as the application's GPU
+    // time in SteamVR's own summary of it (vrcompositor.txt). Up to 0.2.20 this code multiplied by 1000 and the
+    // heartbeat said "app gpu 9410.7 ms". The compositor time and motion to photon have not been given by any runtime
+    // seen so far (SteamVR: "no"), so their unit is unproven; they are printed as given, by the same plug-in.
     //   TryGetDisplayRefreshRate    the display's refresh rate (Hz)             -> the last value
     // Which of them the plug-in fills depends on the runtime: the first heartbeat with a display says which answered
     // (one EV line per display start); a value never given is "-". When a runtime gives none of them, the heartbeat
@@ -90,11 +95,11 @@ namespace PortTest
             sb.Append(", refresh ");
             if (hasRefresh) sb.Append(refresh.ToString("0.#", ci)).Append(" Hz"); else sb.Append('-');
             sb.Append(", app gpu ");
-            if (gpuN > 0) sb.Append((gpuSum / gpuN * 1000).ToString("0.0", ci)).Append('/').Append((gpuMax * 1000).ToString("0.0", ci)).Append(" ms"); else sb.Append('-');
+            if (gpuN > 0) sb.Append((gpuSum / gpuN).ToString("0.0", ci)).Append('/').Append(gpuMax.ToString("0.0", ci)).Append(" ms"); else sb.Append('-');
             sb.Append(", compositor gpu ");
-            if (compN > 0) sb.Append((compSum / compN * 1000).ToString("0.0", ci)).Append('/').Append((compMax * 1000).ToString("0.0", ci)).Append(" ms"); else sb.Append('-');
+            if (compN > 0) sb.Append((compSum / compN).ToString("0.0", ci)).Append('/').Append(compMax.ToString("0.0", ci)).Append(" ms"); else sb.Append('-');
             sb.Append(", motion-to-photon ");
-            if (hasMtp) sb.Append((mtp * 1000).ToString("0.0", ci)).Append(" ms"); else sb.Append('-');
+            if (hasMtp) sb.Append(mtp.ToString("0.0", ci)).Append(" ms"); else sb.Append('-');
             if (!reported && frames > 0)
             {
                 reported = true;

@@ -23,6 +23,8 @@ mod p572_muzzle_vfx_profile_release_without_handle;
 mod p573_muzzle_flash_manager_no_muzzle_flash;
 mod p580_time_manager_physics_rate_cap;
 mod p583_pause_no_focus_pause;
+mod p587_ar_stock_friction_lock_foreach;
+mod p588_meatmas_gift_spawner_save_data;
 
 use crate::native::{NativeCtx, PatchEntry};
 use crate::vfs::SourceTree;
@@ -101,10 +103,16 @@ pub fn lookup(filename: &str) -> Option<PatchEntry> {
             Some(wrap!(p580_time_manager_physics_rate_cap::run))
         }
         "583_Pause_no_focus_pause.py" => Some(wrap!(p583_pause_no_focus_pause::run)),
+        "587_ARStockFrictionLock_Update_foreach_finally.py" => {
+            Some(wrap!(p587_ar_stock_friction_lock_foreach::run))
+        }
+        "588_MeatmasGiftSpawner_save_data.py" => {
+            Some(wrap!(p588_meatmas_gift_spawner_save_data::run))
+        }
         _ => None,
     }
 }
 
 pub fn count_registered() -> usize {
-    25
+    27
 }

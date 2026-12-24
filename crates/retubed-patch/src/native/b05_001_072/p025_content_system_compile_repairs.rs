@@ -119,7 +119,7 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
 		// try/catch-rethrow + manual Dispose -> using. Manifest offsets are u32: one container < 4 GiB.
 		public static bool TryGetFileEntries(string archiveFile, out PackedFileEntry[] entries)
 		{
-			using FileStream fileStream = new FileStream(archiveFile, FileMode.Open);
+			using FileStream fileStream = new FileStream(archiveFile, FileMode.Open, FileAccess.Read, FileShare.Read);
 			using BinaryReader binaryReader = new BinaryReader(fileStream);
 			byte[] header = binaryReader.ReadBytes(5);
 			if (header.Length < 5 || header[0] != 72 || header[1] != 68 || header[2] != 79 || header[3] != 71 || header[4] != 0)

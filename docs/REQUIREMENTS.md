@@ -4,14 +4,14 @@ RETUBED turns **your own copy** of the Meta Quest game *Hot Dogs, Horseshoes & H
 can play on a Windows PC with a PC VR headset. It is an unofficial fan project. It contains none of the game's files.
 Everything game-related is made on your PC from the files it copies off your own headset.
 
-Only one game version is supported, which is currently **build v200599**. The setup checks this and stops if your copy is a different
+Only one game version is supported, which is currently **build v200609**. The setup checks this and stops if your copy is a different
 version.
 
 ## 1. What you need
 
 | | Minimum | Notes |
 |---|---|---|
-| The game | installed on your own Meta Quest, build v200599 | start it on the Quest once and let it finish its download |
+| The game | installed on your own Meta Quest, build v200609 | start it on the Quest once and let it finish its download |
 | Cable | a USB cable from the headset to the PC | only for the one-time copy |
 | Windows | 10 or 11, 64-bit | |
 | Graphics | a card that runs PC VR (Vulkan) | |

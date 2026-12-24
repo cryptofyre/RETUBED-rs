@@ -6,9 +6,6 @@ use anyhow::{bail, Context, Result};
 const N: &str = "541";
 const TAG: &str = "// REPAIRED (port/REPAIRS.md #541)";
 const P: &str = "Footlong/Footlong/PneumaticStation.cs";
-const DECL: &str = "private struct CG_CreateContainer_d__31 : IAsyncStateMachine";
-const KICKOFF_ANCHOR: &str =
-    "A1:572:1:2:53:19716984eb628e74:19716984eb628e74dc9fae16:24a28fabed530e2e492263b0";
 const DEBUG_ALIAS_ANCHOR: &str =
     "A1:11:1:0:32:129a33132741f0f2:129a33132741f0f211cf0969:129a33132741f0f211cf0969";
 
@@ -20,13 +17,15 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
     if s.contains(TAG) {
         return Ok((0, format!("{N}: already applied")));
     }
-    let decl_count = s.matches(DECL).count();
-    if decl_count != 1 {
-        bail!("{N}: state machine x{decl_count}");
+    let re_decl = regex::Regex::new(r"private struct (CG_CreateContainer_d__\d+) : IAsyncStateMachine")?;
+    let decl_matches: Vec<_> = re_decl.captures_iter(&s).collect();
+    if decl_matches.len() != 1 {
+        bail!("{N}: state machine x{}", decl_matches.len());
     }
-    let kickoff = resolve_or_literal(&s, KICKOFF_ANCHOR)?;
-    if s.matches(&kickoff).count() != 1 {
-        bail!("{N}: kick-off attribute not found exactly once");
+    let decl = decl_matches[0].get(0).unwrap().as_str().to_string();
+    let sm_name = decl_matches[0][1].to_string();
+    if !s.contains(&format!("[AsyncStateMachine(typeof({sm_name}))]")) {
+        bail!("{N}: kick-off attribute for {sm_name} not found");
     }
     let alias = resolve_or_literal(&s, DEBUG_ALIAS_ANCHOR)?;
     if s.matches(&alias).count() != 1 {
@@ -82,10 +81,10 @@ pub fn run(tree: &mut SourceTree, _ctx: &mut NativeCtx<'_>) -> Result<(i32, Stri
 "
     );
 
-    s = remove_type(&s, DECL)?;
+    s = remove_type(&s, &decl)?;
     s = replace_method(&s, r"private Awaitable CreateContainer\(\)", &new_method)
         .with_context(|| format!("{N}: kick-off"))?;
-    if s.contains("CG_CreateContainer_d__31") {
+    if s.contains(&sm_name) {
         bail!("{N}: state machine still referenced");
     }
     tree.set(P.to_string(), s);

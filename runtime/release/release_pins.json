@@ -2,8 +2,8 @@
  "about": "What the Windows release zip carries besides RETUBED's own files, where each piece comes from and under which license. recomp/release/build_release.py builds the zip from a local cache only; it downloads (with --fetch) only entries whose url is given, and refuses an archive whose sha256 differs from a pinned one. sha256 null = not pinned yet: the first --fetch prints the hash for the lead to pin. Tools shared with the converter's bootstrap (rewind, roslyn, netstandard-ref, the Unity packages) are pinned in recomp/pins.json and referenced here by name.",
  "game": {
   "about": "The input checks recomplauncher.json carries for the one supported build. sha256 and size: recomp/supported.json (APK) and recomp/player/convert_content.py SUPPORTED (content file). crc32 of the APK: computed from the file with that SHA-256 (zlib.crc32), for RecompLauncher's dumps (verified-copy badge).",
-  "apk_crc32": "a7f07d5f",
-  "content_size": 2783160031
+  "apk_crc32": "b9baef8b",
+  "content_size": 2901903281
  },
  "components": {
   "python": {

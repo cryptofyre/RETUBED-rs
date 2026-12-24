@@ -2,7 +2,7 @@
 
 RETUBED runs two kinds of mods. [BepInEx](https://github.com/BepInEx/BepInEx) 5 plugins are code mods for PC. Quest mods are `.h3mod` files made for the Quest version of the game. You manage both on the **Mods** page of the RETUBED window. Mods are off by default. With mods off, the game starts as if this feature did not exist.
 
-Back to the [front page](../README.md). Want to make mods? See [Making mods](MODDING.md).
+Back to the [front page](../README.md). Want to make mods? Start with [TubeKit](https://github.com/TimBuckrue/TubeKit).
 
 ## Getting started
 

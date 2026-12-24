@@ -119,9 +119,9 @@ fn parity_000_build_map() {
 }
 
 #[test]
-fn parity_000_build_map_renumbers_v200599() {
+fn parity_000_build_map_renumbers_v200609() {
     let root = repo_root();
-    let bm = fs::read_to_string(root.join("port").join("patches").join("000_build_map.v200599.tsv")).unwrap();
+    let bm = fs::read_to_string(root.join("port").join("patches").join("000_build_map.v200609.tsv")).unwrap();
     let first_native = bm.lines().find(|l| l.starts_with("native\t")).unwrap();
     let parts_n: Vec<&str> = first_native.split('\t').collect();
     let first_slot = bm.lines().find(|l| l.starts_with("slot\t")).unwrap();
@@ -134,7 +134,7 @@ fn parity_000_build_map_renumbers_v200599() {
     assert_patch_parity(
         "000_global_build_map.py",
         &[("A/Map.cs", &fixture)],
-        "v200599",
+        "v200609",
         &[],
     );
 }
@@ -154,7 +154,7 @@ fn parity_004_awaitable() {
         "\t}\n",
         "}\n",
     );
-    assert_patch_parity("004_global_awaitable_builder_completion.py", &[("A/M.cs", fixture)], "v200599", &[]);
+    assert_patch_parity("004_global_awaitable_builder_completion.py", &[("A/M.cs", fixture)], "v200609", &[]);
 }
 
 #[test]
@@ -169,7 +169,7 @@ fn parity_005_split_ctor() {
         "\t}\n",
         "}\n",
     );
-    assert_patch_parity("005_global_split_constructor_calls.py", &[("A/C.cs", fixture)], "v200599", &[]);
+    assert_patch_parity("005_global_split_constructor_calls.py", &[("A/C.cs", fixture)], "v200609", &[]);
 }
 
 #[test]
@@ -200,7 +200,7 @@ fn parity_006_inlined_engine() {
         "\t}\n",
         "}\n",
     );
-    assert_patch_parity("006_global_inlined_engine_internals.py", &[("A/C.cs", fixture)], "v200599", &[]);
+    assert_patch_parity("006_global_inlined_engine_internals.py", &[("A/C.cs", fixture)], "v200609", &[]);
 }
 
 #[test]
@@ -214,7 +214,7 @@ fn parity_010_external_ref() {
         "\t}\n",
         "}\n",
     );
-    assert_patch_parity("010_global_externalreference_copies.py", &[("A/C.cs", fixture)], "v200599", &[]);
+    assert_patch_parity("010_global_externalreference_copies.py", &[("A/C.cs", fixture)], "v200609", &[]);
 }
 
 #[test]
@@ -227,7 +227,7 @@ fn parity_013_struct_ptr() {
         "\t}\n",
         "}\n",
     );
-    assert_patch_parity("013_global_struct_value_as_pointer.py", &[("A/C.cs", fixture)], "v200599", &[]);
+    assert_patch_parity("013_global_struct_value_as_pointer.py", &[("A/C.cs", fixture)], "v200609", &[]);
 }
 
 #[test]
@@ -237,7 +237,7 @@ fn parity_019_debug_alias() {
         "using UnityEngine;\n",
         "class C { void F() { Debug.Log(\"hi\"); } }\n",
     );
-    assert_patch_parity("019_global_debug_alias.py", &[("A/C.cs", fixture)], "v200599", &[]);
+    assert_patch_parity("019_global_debug_alias.py", &[("A/C.cs", fixture)], "v200609", &[]);
 }
 
 #[test]
@@ -248,7 +248,7 @@ fn parity_022_unmanaged() {
         "\tunsafe void G<P>(P* p) where P : struct {}\n",
         "}\n",
     );
-    assert_patch_parity("022_global_unmanaged_constraint.py", &[("A/C.cs", fixture)], "v200599", &[]);
+    assert_patch_parity("022_global_unmanaged_constraint.py", &[("A/C.cs", fixture)], "v200609", &[]);
 }
 
 #[test]
@@ -265,7 +265,7 @@ fn parity_082_method_init() {
         "\t}\n",
         "}\n",
     );
-    assert_patch_parity("082_global_method_init_flags.py", &[("A/C.cs", fixture)], "v200599", &[]);
+    assert_patch_parity("082_global_method_init_flags.py", &[("A/C.cs", fixture)], "v200609", &[]);
 }
 
 #[test]
