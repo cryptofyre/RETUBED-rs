@@ -14,9 +14,18 @@
   <img src="docs/media/retubed-facility.webp" alt="Gameplay from a Facility run" width="720">
 </p>
 
-> Your game files stay on your machine. This repository and its releases contain only the tools and patches.
-
 ## Download
+
+<p align="center">
+  <a href="https://github.com/cryptofyre/RETUBED-rs/releases/latest">
+    <img src="https://img.shields.io/github/v/release/cryptofyre/RETUBED-rs?style=for-the-badge&label=Download%20RETUBED-rs&color=2ea043" alt="Download latest RETUBED-rs release">
+  </a>
+  <br>
+  <sub>
+    <strong>Requires your own copy of <em>Hot Dogs, Horseshoes &amp; Hand Grenades 2</em> on Meta Quest (or Venture).</strong><br>
+    No game files are included — your game files stay on your machine.
+  </sub>
+</p>
 
 Get the latest Windows installer (`RETUBED-Setup-*-Windows-x64.exe`) or portable `.zip` from the [Releases page](https://github.com/cryptofyre/RETUBED-rs/releases/latest).
 
