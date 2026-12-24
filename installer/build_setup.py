@@ -64,6 +64,14 @@ def read_repo_version():
     return '0.2.23'
 
 
+def read_supported_game_build(default='v200609'):
+    sup_path = os.path.join(RUNTIME, 'supported.json')
+    if os.path.isfile(sup_path):
+        with open(sup_path, encoding='utf-8') as f:
+            return json.load(f).get('game', {}).get('build') or default
+    return default
+
+
 def read_notes_file(path):
     if not path:
         return []
@@ -519,12 +527,21 @@ def stage_files(stage, version, release_src, burst_tgz=None, sign=False, sign_cl
             sign_file(staged_recomp, sign_cli=sign_cli)
         with open(os.path.join(app_dir, 'RETUBED-headset.cmd'), 'w', encoding='utf-8', newline='') as f:
             f.write(HEADSET_CMD_CONTENT)
+        for fn in ('LICENSE', 'NOTICE.md'):
+            src = os.path.join(ROOT, fn)
+            if os.path.isfile(src):
+                shutil.copy2(src, os.path.join(app_dir, fn))
+        rc_src = os.path.join(RUNTIME, 'release', 'recomplauncher.json')
+        if os.path.isfile(rc_src):
+            shutil.copy2(rc_src, os.path.join(app_dir, 'recomplauncher.json'))
+        game_build = read_supported_game_build()
         rel_json_path = os.path.join(app_dir, 'release.json')
         if os.path.isfile(rel_json_path):
             with open(rel_json_path, encoding='utf-8') as f:
                 rel = json.load(f)
             rel['version'] = version
             rel['built'] = built_ts
+            rel['game_build'] = game_build
             with open(rel_json_path, 'w', encoding='utf-8', newline='\n') as f:
                 json.dump(rel, f, indent=2)
                 f.write('\n')
@@ -552,11 +569,7 @@ def stage_files(stage, version, release_src, burst_tgz=None, sign=False, sign_cl
         stage_burst_package(app_dir, burst_tgz)
     write_standalone_readme(stage, version)
 
-    game_build = 'v200609'
-    sup_path = os.path.join(RUNTIME, 'supported.json')
-    if os.path.isfile(sup_path):
-        with open(sup_path, encoding='utf-8') as f:
-            game_build = json.load(f).get('game', {}).get('build', game_build)
+    game_build = read_supported_game_build()
     rel_meta = {
         'name': 'RETUBED',
         'version': version,
@@ -679,7 +692,7 @@ def main(argv=None):
         update_doc = {
             'version': version,
             'build_id': rel_meta.get('build_id', ''),
-            'game_build': rel_meta.get('game_build', 'v200609'),
+            'game_build': rel_meta.get('game_build', read_supported_game_build()),
             'zip': zip_name,
             'size': zip_size,
             'sha256': zip_sha,
