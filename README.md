@@ -88,16 +88,7 @@ python installer/build_setup.py --fetch-release
 
 # Or reuse a local release zip/folder (omit Burst with --no-burst)
 python installer/build_setup.py --release-dir <RETUBED-v0.2.23-Windows-x64.zip> --version 0.2.23
-
-# Sign binaries and emit portable zip, RETUBED-update.json, and SHA256SUMS.txt
-python installer/build_setup.py --fetch-release --sign --build-zip
 ```
-
-### Signed releases
-
-Updating `VERSION` and pushing to `main` triggers [.github/workflows/release.yml](.github/workflows/release.yml). The workflow runs `cargo test`, builds and signs `RETUBED.exe`, `retubed-recomp.exe`, and the Setup installer with Azure Artifact Signing (`dotnet tool sign`), verifies Authenticode signatures, packages the portable zip and `RETUBED-update.json`, and publishes a GitHub Release tagged `v<version>`. You can also trigger it manually via `workflow_dispatch` with `dry_run` enabled to test an unsigned build first.
-
-Required repository secrets: `ARTIFACT_SIGNING_ENDPOINT`, `ARTIFACT_SIGNING_ACCOUNT`, `ARTIFACT_SIGNING_PROFILE`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, and `AZURE_CLIENT_SECRET`.
 
 ### Recompiler CLI
 

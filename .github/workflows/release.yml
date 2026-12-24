@@ -77,18 +77,72 @@ jobs:
           $skipReason = ''
 
           if ($env:EVENT_NAME -eq 'push') {
+            function Compare-SemVer {
+              param([string]$A, [string]$B)
+              $rx = '^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$'
+              if ($A -notmatch $rx) { throw "Invalid semver '$A'" }
+              $aMaj, $aMin, $aPat, $aPre = [int]$Matches[1], [int]$Matches[2], [int]$Matches[3], $Matches[4]
+              if ($B -notmatch $rx) { throw "Invalid semver '$B'" }
+              $bMaj, $bMin, $bPat, $bPre = [int]$Matches[1], [int]$Matches[2], [int]$Matches[3], $Matches[4]
+              foreach ($pair in @(
+                @($aMaj, $bMaj),
+                @($aMin, $bMin),
+                @($aPat, $bPat)
+              )) {
+                if ($pair[0] -ne $pair[1]) {
+                  return $(if ($pair[0] -gt $pair[1]) { 1 } else { -1 })
+                }
+              }
+              if (-not $aPre -and -not $bPre) { return 0 }
+              if (-not $aPre) { return 1 }
+              if (-not $bPre) { return -1 }
+              return [string]::CompareOrdinal($aPre, $bPre)
+            }
+
             $diffStatus = git diff-tree --no-commit-id --name-status -r $env:GITHUB_SHA -- VERSION
             $global:LASTEXITCODE = 0
             if ($diffStatus -match '^A\s+VERSION$') {
               $shouldRun = 'false'
               $skipReason = 'Initial VERSION file added. Bump VERSION or run workflow_dispatch to publish.'
             } else {
+              $prevRaw = git show "$($env:GITHUB_SHA)~1:VERSION" 2>$null
+              $prevOk = ($LASTEXITCODE -eq 0)
+              $global:LASTEXITCODE = 0
+              $prevVersion = if ($prevOk -and $null -ne $prevRaw) { ($prevRaw -join "`n").Trim() } else { '' }
+              if ($prevVersion -and $prevVersion -eq $version) {
+                $shouldRun = 'false'
+                $skipReason = "VERSION value unchanged ($version)."
+              }
+            }
+
+            if ($shouldRun -eq 'true') {
               gh release view "v$version" *> $null
               $releaseExists = ($LASTEXITCODE -eq 0)
               $global:LASTEXITCODE = 0
               if ($releaseExists) {
                 $shouldRun = 'false'
                 $skipReason = "Release v$version already exists."
+              }
+            }
+
+            if ($shouldRun -eq 'true') {
+              $relJson = gh release list --limit 50 --json tagName,isDraft
+              $listOk = ($LASTEXITCODE -eq 0)
+              $global:LASTEXITCODE = 0
+              if ($listOk -and $relJson) {
+                $releases = $relJson | ConvertFrom-Json
+                $latestTag = ''
+                foreach ($r in $releases) {
+                  if ($r.isDraft) { continue }
+                  if ($r.tagName -notmatch '^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') { continue }
+                  if (-not $latestTag -or (Compare-SemVer $r.tagName $latestTag) -gt 0) {
+                    $latestTag = $r.tagName
+                  }
+                }
+                if ($latestTag -and (Compare-SemVer $version $latestTag) -le 0) {
+                  $shouldRun = 'false'
+                  $skipReason = "VERSION ($version) is not greater than latest published release ($latestTag)."
+                }
               }
             }
           }
