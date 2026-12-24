@@ -83,7 +83,7 @@ With Quest Link / Air Link, the runtime can refuse the game's second request for
 
 ## Further reading
 
-- [Architecture](ARCHITECTURE.md) — workspace crates, pipeline stages, Burst AOT, and upstream comparison
-- [Contributing](CONTRIBUTING.md) — rules for patches and pull requests
-- [REPAIRS.md](../port/REPAIRS.md) — full patch log
-- [Changelog](CHANGELOG.md) — version history
+- [Architecture](ARCHITECTURE.md): workspace crates, pipeline stages, Burst AOT, and upstream comparison
+- [Contributing](CONTRIBUTING.md): rules for patches and pull requests
+- [REPAIRS.md](../port/REPAIRS.md): full patch log
+- [Changelog](CHANGELOG.md): version history
