@@ -25,6 +25,7 @@ mod p580_time_manager_physics_rate_cap;
 mod p583_pause_no_focus_pause;
 mod p587_ar_stock_friction_lock_foreach;
 mod p588_meatmas_gift_spawner_save_data;
+mod p589_facility_grinder_scoring_catch_spills;
 
 use crate::native::{NativeCtx, PatchEntry};
 use crate::vfs::SourceTree;
@@ -109,10 +110,13 @@ pub fn lookup(filename: &str) -> Option<PatchEntry> {
         "588_MeatmasGiftSpawner_save_data.py" => {
             Some(wrap!(p588_meatmas_gift_spawner_save_data::run))
         }
+        "589_Facility_grinder_scoring_catch_spills.py" => {
+            Some(wrap!(p589_facility_grinder_scoring_catch_spills::run))
+        }
         _ => None,
     }
 }
 
 pub fn count_registered() -> usize {
-    27
+    28
 }

@@ -1249,6 +1249,8 @@
 # anchor: 8 line(s) of GridStorage.cs, CG_UpdateAnimsDelayed_d__65.RestoreStateAsync
 =======
 			// REBUILT (port/REPAIRS.md #061): the awaiter of the shared Awaitable<T> was copied through its private _coroutine
+			// v200609: each item is restored inside its own try / catch (the game's new LSDA region covers the whole item, its
+			// checks and warnings included); one bad item is logged and the rest are restored
 			if (state == null)
 			{
 				return;
@@ -1264,27 +1266,27 @@
 			{
 				for (int i = 0; i < state.items.Count; i++)
 				{
-					SavedState.SavedItem item = state.items[i];
-					if (item == null)
-					{
-						continue;
-					}
-					if (!IsRectInGrid(item.rectMin, item.rectSize))
-					{
-						Debug.LogWarning($"Could not restore saved item {i} in grid storage, rect is outside grid size.", this);
-						continue;
-					}
-					if (CheckOverlap(item.rectMin, item.rectSize))
-					{
-						Debug.LogWarning($"Could not restore saved item {i} in grid storage, it would overlap another restored item.", this);
-						continue;
-					}
-					if (item.contents == null)
-					{
-						continue;
-					}
 					try
 					{
+						SavedState.SavedItem item = state.items[i];
+						if (item == null)
+						{
+							continue;
+						}
+						if (!IsRectInGrid(item.rectMin, item.rectSize))
+						{
+							Debug.LogWarning($"Could not restore saved item {i} in grid storage, rect is outside grid size.", this);
+							continue;
+						}
+						if (CheckOverlap(item.rectMin, item.rectSize))
+						{
+							Debug.LogWarning($"Could not restore saved item {i} in grid storage, it would overlap another restored item.", this);
+							continue;
+						}
+						if (item.contents == null)
+						{
+							continue;
+						}
 						Vector3 rootPosition = transform.TransformPoint(item.position);
 						Quaternion rootRotation = transform.rotation * item.rotation;
 						GameObject[] objects = await ObjectSerialization.RestoreObjectsAsync(item.contents, rootPosition, rootRotation);
@@ -2100,8 +2102,8 @@
 ### FILE: Footlong/Footlong/Player.cs
 <<<<<<< OLD-ANCHOR A1:1435:3:0:139:7237b4d4cf22426d:8aae2607e410c1ded430443e:0a76a101366c1522470a1843
 =======
-					object bits_obj = null;
-					IEnumerable<Storable> enumerable2 = CG_GetAllStorables_g__RecursiveScan_235_0((IStorage)bits_obj, 0);
+					object bits_obj; // REPAIRED (port/REPAIRS.md #069): the pocket the loop below stopped at (x19, v200609 0x4D2782C..0x4D27864)
+					IEnumerable<Storable> enumerable2 = CG_GetAllStorables_g__RecursiveScan_235_0((Pocket)bits_obj, 0); // REPAIRED (port/REPAIRS.md #069): the scan of that occupied pocket (the repair up to v200599 passed null here)
 >>>>>>> NEW
 ### FILE: Footlong/Footlong/Player.cs
 <<<<<<< OLD-ANCHOR A1:1437:4:0:228:d4d2f21af5c79a64:c172d1206f1a1455d508f461:4efd67472cf6b08497329253
@@ -4022,7 +4024,7 @@
 				{
 					continue;
 				}
-				ObjectHandle<GameObject> handle = await asset.Prefab.GetHandleAsync("RestoreObjectsAsync", @"D:\TeamCity\buildAgent\work\72bff37c29fc5e52\Footlong\Assets\Scripts\Serialization\ObjectSerialization.cs", 477);
+				ObjectHandle<GameObject> handle = await asset.Prefab.GetHandleAsync("RestoreObjectsAsync", @"D:\TeamCity\buildAgent\work\72bff37c29fc5e52\Footlong\Assets\Scripts\Serialization\ObjectSerialization.cs", 486); // the caller line as v200609 passes it (477 up to v200599)
 				loadedReferences.Add(handle);
 			}
 			GameObject[] result = RestoreObjects(state, rootPosition, rootRotation);

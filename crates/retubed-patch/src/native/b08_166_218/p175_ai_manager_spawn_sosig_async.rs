@@ -110,11 +110,11 @@ const NEW: &str = "\t\tpublic async Awaitable<Sosig> SpawnSosigAsync(SosigProfil
 \t\t\t\t\tif ((bool)equipment.equipmentList[m])
 \t\t\t\t\t{
 \t\t\t\t\t\tGameObject carried = await Items.SpawnItemAsync(equipment.equipmentList[m], Vector3.zero, Quaternion.identity);
-\t\t\t\t\t\tItems.SetScoreableLoot(carried);
 \t\t\t\t\t\tif (!sosig.body.TryStoreInInventory(carried.GetComponent<Storable>(), easeIn: false))
 \t\t\t\t\t\t{
 \t\t\t\t\t\t\tUnityEngine.Object.Destroy(carried);
 \t\t\t\t\t\t}
+\t\t\t\t\t\tItems.SetScoreableLoot(carried); // v200609: after the store (and after the Destroy, which takes effect later)
 \t\t\t\t\t}
 \t\t\t\t}
 \t\t\t}

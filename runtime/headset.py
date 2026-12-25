@@ -136,7 +136,7 @@ APK_NAME = PACKAGE + '.apk'
 # add-on modules: one more content file each, which the game downloads beside footlong.base.hdog when the account owns
 # it. RETUBED takes one along when it is there (recomp/player/convert_content.py ADDONS pins the same hashes).
 # 'sha256' is the pack a headset on the supported build holds (v200599: the pre-order sight is no melee weapon any
-# more, one flag of one component). 'also' are packs of earlier builds, which a game set up before that update keeps
+# more, one flag of one component; v200609 ships the same pack byte for byte). 'also' are packs of earlier builds, which a game set up before that update keeps
 # beside its content file: the same items, converted the same way, and still taken along.
 ADDONS = {'footlong.preorder_meta.hdog': {'label': 'the pre-order pack',
                                           'sha256': '6deafa3eba338aa1f01ff962930f48474c4aa3072bba7b1c61bc79dfda948918',
@@ -343,7 +343,7 @@ def load_supported():
         with open(os.path.join(HERE, 'supported.json'), encoding='utf-8') as f:
             g = json.load(f)['game']
         s['build'] = g.get('build')
-        s['version_name'] = g.get('version_name')        # the store's name of that build: 20261210B
+        s['version_name'] = g.get('version_name')        # the store's name of that build: 20261221A
         m = re.search(r'\d+', s['build'] or '')
         s['version_code'] = int(m.group(0)) if m else None
         s['apk_sha256'] = (g.get('apk_sha256') or '').lower() or None
