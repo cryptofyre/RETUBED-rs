@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0, 2026-12-24
+
+For game build v200609 ("Update 3 - Meatmas", `20261221A`; in-game menu displays `20261218C`). Aligned with upstream RETUBED 0.3.0.
+
+- Added native Rust patch `#589` (`Facility.PlayerEnteredGrinderToHub`, upstream `#583`) to drop the two IL2CPP exception-stack stores inside its catch clauses so an item failing to score in the grinder back to the Hub no longer aborts scoring and extraction.
+- Fixed `Player.GetAllStorables` (`069`) to pass the occupied pocket instead of `null` so pocket contents are scanned.
+- Updated `GridStorage.RestoreStateAsync` (`069`) so per-item null, bounds, and overlap checks run inside the per-item `try`/`catch`.
+- Aligned `AIManager.SpawnSosigAsync` (`#175`), `Audio.LoadBankInternal` (`#014`), and `ObjectSerialization.RestoreObjectsAsync` (`069`) with upstream RETUBED 0.3.0.
+- Decoupled release packaging from upstream's release feed via a pinned, SHA-256-verified `base-runtime-v1` archive hosted on `cryptofyre/RETUBED-rs`, and sped up CI builds (release-profile tests, concurrent zip creation, multi-threaded `lzma2/fast` Inno Setup, cached signing CLI).
+
 ## 0.2.23, 2026-12-24
 
 For game build v200609 (`20261221A`; in-game menu displays `20261218C`). Built on upstream RETUBED 0.2.22.

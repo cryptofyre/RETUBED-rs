@@ -7,7 +7,7 @@ With --build-zip (all-in-one mode): also produces
   <out>/SHA256SUMS.txt
 
 usage:
-  python installer/build_setup.py [--version 0.2.23] [--out <dir>]
+  python installer/build_setup.py [--version 0.3.0] [--out <dir>]
          [--fetch-base] [--cache-dir <dir>]
          [--release-dir <unpacked release dir or release .zip>] [--no-burst] [--burst-tgz <tgz>]
          [--sign] [--sign-cli <path>] [--build-zip] [--notes-file <path>]
@@ -62,7 +62,7 @@ def read_repo_version():
             ver = f.read().strip()
         if ver:
             return ver
-    return '0.2.23'
+    return '0.3.0'
 
 
 def read_supported_game_build(default='v200609'):

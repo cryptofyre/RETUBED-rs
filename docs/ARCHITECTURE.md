@@ -10,7 +10,7 @@ Compared with upstream `TimBuckrue/RETUBED` (0.2.22), RETUBED-rs replaces the Py
 
 | Area | Upstream RETUBED (0.2.22) | RETUBED-rs |
 |---|---|---|
-| **Recompiler pipeline** | Python orchestrator and patch scripts | 11-crate native Rust workspace (`retubed-recomp`) with parallel Roslyn compilation, native ASTC-to-BC7/RGBAHalf transcoding, native mipgroups, and all 320 patches in Rust |
+| **Recompiler pipeline** | Python orchestrator and patch scripts | 11-crate native Rust workspace (`retubed-recomp`) with parallel Roslyn compilation, native ASTC-to-BC7/RGBAHalf transcoding, native mipgroups, and all 321 patches in Rust |
 | **Desktop launcher** | C# WinForms (`RETUBED.exe`) | Native Rust `egui`/`eframe` launcher (`RETUBED.exe`) with in-launcher graphics, display, haptics, physics, and loading settings, drag-and-drop mod installation, and safe graphics recovery |
 | **Burst AOT compilation** | Disabled on Mono (game `[BurstCompile]` jobs run on Mono JIT) | Standalone Unity Burst AOT using a slim Windows-x64 `com.unity.burst` 1.8.27 LLVM-19 bundle (62 MB uncompressed), compiling 906 SSE2 and AVX2 entry points into `lib_burst_generated.dll` |
 | **Physics and prop carrying** | Quest default physics | Configurable PhysX solver quality (`Quest`, `High`, `Ultra`), prop carrying on moving weapons, optional physics rate cap, and held-object contact compliance with magwell funneling |
@@ -28,7 +28,7 @@ Compared with upstream `TimBuckrue/RETUBED` (0.2.22), RETUBED-rs replaces the Py
 | `crates/retubed-formats` | Unified ECMA-335 PE/CLI metadata reader (`ecma335.rs`), UnityFS v6 to v8 reader and LZ4 writer (`unityfs.rs`), `SerializedFile` v22 TypeTree engine (`typetree.rs`) + `relayout_v22`, ELF64 + `global-metadata.dat` reader (`il2cpp.rs`), `.hdog` reader/writer (`hdog.rs`), SMOL-V/SPIR-V codec (`smolv.rs`), and Forward+ light-tile shader clamper (`tiles_clamp.rs`) |
 | `crates/retubed-derive` | Regenerates derived game-data tables from APK + Rewind DLLs |
 | `crates/retubed-sanitize` | Parallel C# lexer/sanitizer normalizing compiler-generated names and CRLF to LF |
-| `crates/retubed-patch` | In-memory VFS (`SourceTree`), persistent DAG-parallel `RoslynGate` (`ugate.rs`), canonical `ALL_PATCH_NAMES` table, 320/320 native Rust patches (`#000` to `#588`), and optional Python worker client (`py_worker.rs`) for compatibility |
+| `crates/retubed-patch` | In-memory VFS (`SourceTree`), persistent DAG-parallel `RoslynGate` (`ugate.rs`), canonical `ALL_PATCH_NAMES` table, 321/321 native Rust patches (`#000` to `#589`), and optional Python worker client (`py_worker.rs`) for compatibility |
 | `crates/retubed-compile` | DAG-parallel Roslyn compilation (`compile.rs`), parallel `IlppHost` + `MetaSurface` (`ilpp.rs`, with automatic `Unity.Burst.CodeGen` `fallback` mode), parallel `QuietStubs` (`stubs.rs`), and standalone Burst AOT compilation (`burst.rs`) |
 | `crates/retubed-content` | Native ASTC-to-BC7/RGBAHalf bundle transcoder (`transcode.rs`), `tiles_clamp` integration, 3.75 GiB `.hdog` packer (`bundles.rs`), audio bank key verifier (`audio_key.rs`), and native `mipgroups.rs` (`textures` stage) |
 | `crates/retubed-assemble` | Player assembly, ECMA-335 validation, `ScriptingAssemblies.json` and `RuntimeInitializeOnLoads.json` generation, `lib_burst_generated.dll` placement (avoiding `UNITY_BURST_DISABLE_COMPILATION=1`), hard-link content placement, and `game_settings.rs` |
@@ -66,4 +66,4 @@ cargo build --release -p retubed-gui -p retubed-cli
 python installer/build_setup.py --fetch-base
 ```
 
-See [Building from source](BUILDING.md) for CLI flags, installer options, and base runtime refreshes, and [REPAIRS.md](../port/REPAIRS.md) for the patch log (`#001` to `#588`).
+See [Building from source](BUILDING.md) for CLI flags, installer options, and base runtime refreshes, and [REPAIRS.md](../port/REPAIRS.md) for the patch log (`#001` to `#589`).
